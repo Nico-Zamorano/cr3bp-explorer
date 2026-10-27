@@ -36,7 +36,8 @@ class spacecraft:
 # define spacecraft and its initial conditions
 satellite = spacecraft("Satellite", 1000, [-100000000, 10000000, 0], [0, 0, 0])
 
-# equations of motion for the CR3BP
+# -----------------------   equations of motion + solving method for the CR3BP -------------------------------
+
 def equations_of_motion(state):
     x, y, z, vx, vy, vz = state
 
@@ -59,6 +60,8 @@ def rk4_step(state, dt):
     k3 = np.array(equations_of_motion(np.array(state) + dt/2*k2))
     k4 = np.array(equations_of_motion(np.array(state) + dt*k3))
     return list(np.array(state) + dt/6*(k1 + 2*k2 + 2*k3 + k4))
+
+# ----------------------------------------------------------------------------------------------------------------
 
 # animate trajectory
 
