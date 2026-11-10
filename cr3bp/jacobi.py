@@ -1,7 +1,4 @@
 print("Hello Jacobi!")
-
-import numpy as np
-
 # This file is more determining and checking the Jacobi constant of the 3 body system
 
 # dynamics are imported from dynamics.py
@@ -79,3 +76,14 @@ line, = ax.plot(xsat, ysat, lw=1)
 
 anim = FuncAnimation(fig, dyn.update, frames=2000, interval=20, blit=False)
 plt.show()
+
+# jacobi constant check
+if jacobi_constant(state) < 0:
+    print("Jacobi Constant is negative, the satellite is bound to the system.")
+elif jacobi_constant(state) > 0:
+    print("Jacobi Constant is positive, the satellite is unbound to the system.")
+else:
+    print("Jacobi Constant is zero, the satellite is at the threshold of being bound or unbound.")
+
+if jacobi_constant(state) != jacobi_constant(state0):
+    print("Jacobi Constant has changed, the simulation is not conserving energy.")
