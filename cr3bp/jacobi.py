@@ -1,92 +1,165 @@
+# This file is the first checkpoint in understanding the CR3BP. It will calculate the Jacobi 
+# constant and plot the trajectory of a satellite in the Earth-Moon system.
 print("Hello Jacobi!")
-# This file is more determining and checking the Jacobi constant of the 3 body system
 
 # dynamics are imported from dynamics.py
-
-from turtle import update
-
-import dynamics as dyn
+# imports
 import numpy as np
-import scipy as sp
 import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
+ 
+import dynamics as dyn
 
-# some constants, easier than writing dyn.G/c
-G = 6.67430e-11  # gravitational constant in m^3 kg
-c = 299792458  # speed of light in m/s
+# --------------- adjustable settings -----------------
 
-# planet definitions
-earth = dyn.celestial_body("Earth", 5.972e24, [0, 0, 0]) # mass 1
-moon = dyn.celestial_body("Moon", 7.348e22, [384400000, 0, 0]) # mass 2
+DT = 0.0005             # RK4 step (nondimensional). Smaller = more accurate
+STEPS_PER_FRAME = 10    # RK4 steps computed between screen redraws
+INTERVAL_MS = 20        # delay between frames (20 ms = 50 fps)
+T_MAX = 30.0            # stop after this much simulated time
+JACOBI_TOL = 1e-8       # relative drift that counts as "constant broke"
+ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentre
+START_MODE = "orbit"    # "orbit" = circular Earth orbit, "rest" = your original
 
-mu = moon.mass / (earth.mass + moon.mass)
+ 
+# ---------------  Satellite and initial conditions  -------------------
 
-# define a spacecraft and its initial conditions (tertiary mass)
-satellite = dyn.spacecraft("Satellite", 1000, [-100000000, 10000000, 0], [0, 0, 0])
+initial_x = -100_000_000.0  # metres from Earth
+initial_y = 10_000_000.0    # metres from Earth
+initial_z = 0.0             # metres from Earth
 
-# ------------------ jacobi calculations ------------------------
+initial_velocity_x = 0.0 # m/s
+initial_velocity_y = 0.0 # m/s
+initial_velocity_z = 0.0 # m/s
 
-def k_energy(mass, speed):
-    # returns kinetic energy
-    return 0.5 * mass * speed**2
-
-def speed(state):
-    # returns the directionless speed of a current state
-    return np.sqrt(state[3]**2 + state[4]**2 + state[5]**2)
-
-def p_energy(x_position, y_position):
-    mass_1 = earth.mass
-    mass_2 = moon.mass
-    pi = mass_2 / (mass_1 + mass_2)
-    sigma = np.sqrt((x_position - earth.poisiton[0])**2 + (y_position - earth.position[1])**2)
-    psi = np.sqrt((x_position - moon.position[0])**2 + (y_position - moon.position[1])**2)
-    # returns potential energy
-    term_1 = (1-pi)/sigma
-    term_2 = pi/psi
-    term_3 = 1/2 * ((1-pi)*sigma**2 + pi*psi**2)
-    return -term_1 - term_2 - term_3
-
-def jacobi_constant(state):
-    # returns the jacobi constant of a current state
-    x, y, z, vx, vy, vz = state
-    speed_val = speed(state)
-    potential_energy = p_energy(x, y)
-    kinetic_energy = k_energy(satellite.mass, speed_val)
-    return potential_energy + kinetic_energy
-
-# animate trajectory
-
-# initial conditions
-state0 = satellite.state
-state = list(state0)
-print("Initial state:", state)
-if state[3] and state [4] and state[5] == 0:
-    print("Stars at Rest (Unrealstic)")
-dt = 0.005
-xsat, ysat = [dyn.m_to_units(state[0])], [dyn.m_to_units(state[1])]
-
-# plotting
-fig, ax = plt.subplots()
-ax.set_xlim(-50, 50)
-ax.set_ylim(-50, 50)
-ax.set_facecolor("black")
-ax.set_aspect('equal')
-ax.scatter([0, dyn.m_to_units(384400000)], [0, 0], c='white', s=40, zorder=5)
-line, = ax.plot(xsat, ysat, lw=1)
-
-anim = FuncAnimation(fig, dyn.update, frames=2000, interval=20, blit=False)
-plt.show()
-<<<<<<< HEAD
-
-# jacobi constant check
-if jacobi_constant(state) < 0:
-    print("Jacobi Constant is negative, the satellite is bound to the system.")
-elif jacobi_constant(state) > 0:
-    print("Jacobi Constant is positive, the satellite is unbound to the system.")
+satellite = dyn.spacecraft("Satellite", 1000, [initial_x, initial_y, initial_z], [initial_velocity_x, initial_velocity_y, initial_velocity_z])
+ 
+if START_MODE == "rest":
+    state0 = satellite.state_nd()   # at rest in the rotating frame: falls into Earth
 else:
-    print("Jacobi Constant is zero, the satellite is at the threshold of being bound or unbound.")
+    state0 = dyn.earth_circular_orbit_state(satellite.position)
+ 
+state = state0.copy()
+t = 0.0
+J0 = dyn.jacobi_constant(state0)
+ 
+# History, recorded on EVERY RK4 step 
+t_hist = [0.0]
+J_hist = [J0]
+drift_hist = [0.0]
+x_hist = [state0[0]]
+y_hist = [state0[1]]
+ 
+running = True
+stop_reason = "window closed"
+first_break_time = None
+ 
+ 
+def advance(n_steps):
+    # take n RK4 steps, updating the jacobi constant eachs step and stopping if it breaks tolerance or the satellite hits a primary or escapes
+    global state, t, running, stop_reason, first_break_time
+ 
+    for _ in range(n_steps):
+        state = dyn.rk4_step(state, DT)
+        t += DT
+ 
+        J = dyn.jacobi_constant(state)
+        drift = abs(J - J0) / abs(J0)
+ 
+        t_hist.append(t)
+        J_hist.append(J)
+        drift_hist.append(drift)
+        x_hist.append(state[0])
+        y_hist.append(state[1])
+ 
+        if first_break_time is None and drift > JACOBI_TOL:
+            first_break_time = t
+            print(f"Jacobi constant broke tolerance ({JACOBI_TOL:g}) at "
+                  f"t = {t:.4f} ({t * dyn.TIME_UNIT / 86400:.2f} days), drift = {drift:.2e}")
 
-if jacobi_constant(state) != jacobi_constant(state0):
-    print("Jacobi Constant has changed, the simulation is not conserving energy.")
-=======
->>>>>>> c128e34de81ebdeb1cdf894549f31a03ec5837d7
+        # collision check and escape check
+        r1, r2 = dyn.distances(state)
+        if r1 < dyn.R_EARTH_ND:
+            stop_reason = "hit the Earth"
+        elif r2 < dyn.R_MOON_ND:
+            stop_reason = "hit the Moon"
+        elif np.linalg.norm(state[:3]) > ESCAPE_RADIUS:
+            stop_reason = "escaped the system"
+        elif t >= T_MAX:
+            stop_reason = "reached T_MAX"
+        else:
+            continue
+        running = False
+        return False
+    return True
+ 
+ 
+def main():
+    print("Initial state (nondimensional):", np.round(state0, 6))
+    if not np.any(state0[3:]):
+        print("Starts at rest in the rotating frame (unrealistic).")
+ 
+    fig, (ax, ax_j) = plt.subplots(1, 2, figsize=(13, 6))
+ 
+    # Trajectory panel
+    ax.set_facecolor("black")
+    ax.set_aspect("equal")
+    ax.set_xlim(-1.5, 1.5)
+    ax.set_ylim(-1.5, 1.5)
+    ax.set_xlabel("x (Earth-Moon distances)")
+    ax.set_ylabel("y")
+    ax.scatter([-dyn.mu], [0], c="deepskyblue", s=60, zorder=5, label="Earth")
+    ax.scatter([1 - dyn.mu], [0], c="lightgray", s=25, zorder=5, label="Moon")
+    trail, = ax.plot([], [], lw=0.8, c="orange")
+    sat_dot, = ax.plot([], [], "o", c="red", ms=4, zorder=6, label="Satellite")
+    ax.legend(loc="upper right")
+    title = ax.set_title("")
+ 
+    # Jacobi drift panel
+    ax_j.set_yscale("log")
+    ax_j.set_xlim(0, T_MAX)
+    ax_j.set_ylim(1e-16, 1)
+    ax_j.set_xlabel("t (nondimensional)")
+    ax_j.set_ylabel("|J - J0| / |J0|")
+    ax_j.set_title("Jacobi constant drift (every RK4 step)")
+    ax_j.axhline(JACOBI_TOL, c="red", ls="--", lw=1, label="tolerance")
+    drift_line, = ax_j.plot([], [], lw=0.8)
+    ax_j.legend(loc="lower right")
+ 
+    def update(_frame):
+        if running:
+            advance(STEPS_PER_FRAME)
+ 
+        trail.set_data(x_hist, y_hist)
+        sat_dot.set_data([x_hist[-1]], [y_hist[-1]])
+ 
+        # Plot at most ~5000 points of the drift history so it stays fast
+        stride = max(1, len(t_hist) // 5000)
+        drift_line.set_data(t_hist[::stride],
+                            np.maximum(drift_hist[::stride], 1e-17))
+ 
+        title.set_text(f"t = {t * dyn.TIME_UNIT / 86400:.1f} days   "
+                       f"J = {J_hist[-1]:.6f}   drift = {drift_hist[-1]:.1e}")
+ 
+        if not running:
+            anim.event_source.stop()
+        return trail, sat_dot, drift_line
+ 
+    anim = FuncAnimation(fig, update, interval=INTERVAL_MS,
+                         blit=False, cache_frame_data=False)
+    plt.tight_layout()
+    plt.show()  # called exactly once
+ 
+    print("\n--- Run summary ---")
+    print(f"Stopped because: {stop_reason}")
+    print(f"Steps taken: {len(t_hist) - 1}")
+    print(f"Initial J: {J0:.10f}")
+    print(f"Final J:   {J_hist[-1]:.10f}")
+    print(f"Max relative drift: {max(drift_hist):.2e}")
+    if first_break_time is None:
+        print("Jacobi constant stayed within tolerance the whole run.")
+    else:
+        print(f"Jacobi constant first exceeded tolerance at t = {first_break_time:.4f}")
+ 
+ 
+if __name__ == "__main__":
+    main()
