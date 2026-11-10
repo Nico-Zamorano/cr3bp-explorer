@@ -1,5 +1,7 @@
 print("Hello Jacobi!")
 
+import numpy as np
+
 # This file is more determining and checking the Jacobi constant of the 3 body system
 
 # dynamics are imported from dynamics.py
@@ -17,12 +19,12 @@ G = 6.67430e-11  # gravitational constant in m^3 kg
 c = 299792458  # speed of light in m/s
 
 # planet definitions
-earth = dyn.celestial_body("Earth", 5.972e24, [0, 0, 0])
-moon = dyn.celestial_body("Moon", 7.348e22, [384400000, 0, 0])
+earth = dyn.celestial_body("Earth", 5.972e24, [0, 0, 0]) # mass 1
+moon = dyn.celestial_body("Moon", 7.348e22, [384400000, 0, 0]) # mass 2
 
 mu = moon.mass / (earth.mass + moon.mass)
 
-# define a spacecraft and its initial conditions
+# define a spacecraft and its initial conditions (tertiary mass)
 satellite = dyn.spacecraft("Satellite", 1000, [-100000000, 10000000, 0], [0, 0, 0])
 
 # ------------------ jacobi calculations ------------------------
@@ -35,9 +37,25 @@ def speed(state):
     # returns the directionless speed of a current state
     return np.sqrt(state[3]**2 + state[4]**2 + state[5]**2)
 
-def p_energy(idk):
-    return 1 + 1
+def p_energy(x_position, y_position):
+    mass_1 = earth.mass
+    mass_2 = moon.mass
+    pi = mass_2 / (mass_1 + mass_2)
+    sigma = np.sqrt((x_position - earth.x)**2 + (y_position - earth.y)**2)
+    psi = np.sqrt((x_position - moon.x)**2 + (y_position - moon.y)**2)
+    # returns potential energy
+    term_1 = (1-pi)/sigma
+    term_2 = pi/psi
+    term_3 = 1/2 * ((1-pi)*sigma**2 + pi*psi**2)
+    return -term_1 - term_2 - term_3
 
+def jacobi_constant(state):
+    # returns the jacobi constant of a current state
+    x, y, z, vx, vy, vz = state
+    speed_val = speed(state)
+    potential_energy = p_energy(x, y)
+    kinetic_energy = k_energy(satellite.mass, speed_val)
+    return potential_energy + kinetic_energy
 
 # animate trajectory
 
