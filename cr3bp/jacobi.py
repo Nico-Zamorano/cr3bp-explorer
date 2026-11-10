@@ -38,8 +38,8 @@ def p_energy(x_position, y_position):
     mass_1 = earth.mass
     mass_2 = moon.mass
     pi = mass_2 / (mass_1 + mass_2)
-    sigma = np.sqrt((x_position - earth.x)**2 + (y_position - earth.y)**2)
-    psi = np.sqrt((x_position - moon.x)**2 + (y_position - moon.y)**2)
+    sigma = np.sqrt((x_position - earth.poisiton[0])**2 + (y_position - earth.position[1])**2)
+    psi = np.sqrt((x_position - moon.position[0])**2 + (y_position - moon.position[1])**2)
     # returns potential energy
     term_1 = (1-pi)/sigma
     term_2 = pi/psi
@@ -76,6 +76,7 @@ line, = ax.plot(xsat, ysat, lw=1)
 
 anim = FuncAnimation(fig, dyn.update, frames=2000, interval=20, blit=False)
 plt.show()
+<<<<<<< HEAD
 
 # jacobi constant check
 if jacobi_constant(state) < 0:
@@ -87,3 +88,5 @@ else:
 
 if jacobi_constant(state) != jacobi_constant(state0):
     print("Jacobi Constant has changed, the simulation is not conserving energy.")
+=======
+>>>>>>> c128e34de81ebdeb1cdf894549f31a03ec5837d7
