@@ -24,7 +24,7 @@ START_MODE = "orbit"    # "orbit" = circular Earth orbit, "rest" = your original
 # ---------------  Satellite and initial conditions  -------------------
 
 initial_x = -100_000_000.0  # metres from Earth
-initial_y = 10_000_000.0    # metres from Earth
+initial_y = 100_000_000.0    # metres from Earth
 initial_z = 0.0             # metres from Earth
 
 initial_velocity_x = 0.0 # m/s
@@ -163,3 +163,6 @@ def main():
  
 if __name__ == "__main__":
     main()
+
+
+

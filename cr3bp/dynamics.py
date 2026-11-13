@@ -1,4 +1,6 @@
-# These will be the dynamic equations that describe the Circular Restricted 3 Body Problem (CR3BP)
+# These will be the dynamic equations that describe the Circular Restricted 3 Body Problem (CR3BP).
+# It will also include any helper functions and classes involving mathematical calculations for the
+# python files.
 
 # imports
 import numpy as np
@@ -14,6 +16,7 @@ class celestial_body:
         self.mass = mass
         self.position = position # a list of 3 elements representing the x, y, z coordinates of the body in meters
         self.radius = radius # meters, optional, default is 0.0
+
 # planet definitions
 earth = celestial_body("Earth", 5.972e24, [0, 0, 0], radius=6.371e6)
 moon = celestial_body("Moon", 7.348e22, [384400000, 0, 0], radius=1.737e6)
