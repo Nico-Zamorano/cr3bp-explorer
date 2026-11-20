@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 from matplotlib.animation import FuncAnimation
  
 import dynamics as dyn
+import zero_v_curve as zvc
 
 # --------------- adjustable settings -----------------
 
@@ -27,8 +28,8 @@ initial_x = -100_000_000.0  # metres from Earth
 initial_y = 100_000_000.0    # metres from Earth
 initial_z = 0.0             # metres from Earth
 
-initial_velocity_x = 0.0 # m/s
-initial_velocity_y = 0.0 # m/s
+initial_velocity_x = 1000 # m/s
+initial_velocity_y = 1000 # m/s
 initial_velocity_z = 0.0 # m/s
 
 satellite = dyn.spacecraft("Satellite", 1000, [initial_x, initial_y, initial_z], [initial_velocity_x, initial_velocity_y, initial_velocity_z])
@@ -98,9 +99,9 @@ def main():
     if not np.any(state0[3:]):
         print("Starts at rest in the rotating frame (unrealistic).")
  
-    fig, (ax, ax_j) = plt.subplots(1, 2, figsize=(13, 6))
+    fig, (ax, ax_j, ax_zvc) = plt.subplots(1, 3, figsize=(16, 8))
  
-    # Trajectory panel
+    # main trajectory panel
     ax.set_facecolor("black")
     ax.set_aspect("equal")
     ax.set_xlim(-1.5, 1.5)
@@ -114,7 +115,7 @@ def main():
     ax.legend(loc="upper right")
     title = ax.set_title("")
  
-    # Jacobi drift panel
+    # jacobi drift panel
     ax_j.set_yscale("log")
     ax_j.set_xlim(0, T_MAX)
     ax_j.set_ylim(1e-16, 1)
@@ -124,6 +125,11 @@ def main():
     ax_j.axhline(JACOBI_TOL, c="red", ls="--", lw=1, label="tolerance")
     drift_line, = ax_j.plot([], [], lw=0.8)
     ax_j.legend(loc="lower right")
+
+    # forbidden zones panel
+    zvc.zero_velocity_curves(J0).plot(ax_zvc)
+    ax_zvc.legend(loc="upper right")
+    fig.suptitle("Gray = forbidden region (U > J). Black = zero-velocity curve.")
  
     def update(_frame):
         if running:
@@ -146,6 +152,7 @@ def main():
  
     anim = FuncAnimation(fig, update, interval=INTERVAL_MS,
                          blit=False, cache_frame_data=False)
+
     plt.tight_layout()
     plt.show()  # called exactly once
  
