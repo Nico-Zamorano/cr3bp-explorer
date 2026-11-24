@@ -10,13 +10,14 @@ from matplotlib.animation import FuncAnimation
  
 import dynamics as dyn
 import zero_v_curve as zvc
+import lagrange as lgr
 
 # --------------- adjustable settings -----------------
 
-DT = 0.0005             # RK4 step (nondimensional). Smaller = more accurate
-STEPS_PER_FRAME = 10    # RK4 steps computed between screen redraws
+DT = 0.05             # RK4 step (nondimensional). Smaller = more accurate
+STEPS_PER_FRAME = 5   # RK4 steps computed between screen redraws
 INTERVAL_MS = 20        # delay between frames (20 ms = 50 fps)
-T_MAX = 30.0            # stop after this much simulated time
+T_MAX = 60.0            # stop after this much simulated time
 JACOBI_TOL = 1e-8       # relative drift that counts as "constant broke"
 ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentre
 START_MODE = "orbit"    # "orbit" = circular Earth orbit, "rest" = your original
@@ -24,16 +25,16 @@ START_MODE = "orbit"    # "orbit" = circular Earth orbit, "rest" = your original
  
 # ---------------  Satellite and initial conditions  -------------------
 
-initial_x = -100_000_000.0  # metres from Earth
-initial_y = 100_000_000.0    # metres from Earth
+initial_x = -200_000_000.0  # metres from Earth
+initial_y = 200_000_000.0    # metres from Earth
 initial_z = 0.0             # metres from Earth
 
-initial_velocity_x = 1000 # m/s
-initial_velocity_y = 1000 # m/s
-initial_velocity_z = 0.0 # m/s
+initial_velocity_x = 3000 # m/s
+initial_velocity_y = 3000 # m/s
+initial_velocity_z = 0.0 # m/s 
 
 satellite = dyn.spacecraft("Satellite", 1000, [initial_x, initial_y, initial_z], [initial_velocity_x, initial_velocity_y, initial_velocity_z])
- 
+
 if START_MODE == "rest":
     state0 = satellite.state_nd()   # at rest in the rotating frame: falls into Earth
 else:
@@ -99,7 +100,7 @@ def main():
     if not np.any(state0[3:]):
         print("Starts at rest in the rotating frame (unrealistic).")
  
-    fig, (ax, ax_j, ax_zvc) = plt.subplots(1, 3, figsize=(16, 8))
+    fig, ((ax, ax_j), (ax_zvc_lgr, ax_numPanel)) = plt.subplots(2, 2, figsize=(16, 8))
  
     # main trajectory panel
     ax.set_facecolor("black")
@@ -126,11 +127,23 @@ def main():
     drift_line, = ax_j.plot([], [], lw=0.8)
     ax_j.legend(loc="lower right")
 
-    # forbidden zones panel
-    zvc.zero_velocity_curves(J0).plot(ax_zvc)
-    ax_zvc.legend(loc="upper right")
-    fig.suptitle("Gray = forbidden region (U > J). Black = zero-velocity curve.")
- 
+    # forbidden zones and lagrange points panel
+    # Draw the points on top of the zero-velocity curves
+    lp = lgr.lagrange_points(dyn.earth, dyn.moon)
+    zvc.zero_velocity_curves(J0).plot(ax_zvc_lgr)
+    lp.plot(ax_zvc_lgr)
+    ax_zvc_lgr.legend(loc="upper right")
+
+    # numbers panel
+    ax_numPanel.axis("off")
+    rows = [f"{'point':<6}{'x':>9}{'y':>9}{'C':>8}"]
+    for name, (x, y) in lp.all_points().items():
+        J = dyn.jacobi_constant(np.array([x, y, 0, 0, 0, 0.0]))
+        rows.append(f"{name:<6}{x:>9.4f}{y:>9.4f}{zvc.C_from_J(J):>8.4f}")
+    rows += ["", f"Satellite  C = {zvc.C_from_J(J0):.4f}"]
+    ax_numPanel.text(0.0, 0.95, "Lagrange points\n\n" + "\n".join(rows),
+                     family="monospace", va="top", fontsize=11) 
+
     def update(_frame):
         if running:
             advance(STEPS_PER_FRAME)
@@ -154,7 +167,7 @@ def main():
                          blit=False, cache_frame_data=False)
 
     plt.tight_layout()
-    plt.show()  # called exactly once
+    plt.show() 
  
     print("\n--- Run summary ---")
     print(f"Stopped because: {stop_reason}")
@@ -162,10 +175,16 @@ def main():
     print(f"Initial J: {J0:.10f}")
     print(f"Final J:   {J_hist[-1]:.10f}")
     print(f"Max relative drift: {max(drift_hist):.2e}")
-    if first_break_time is None:
+    if first_break_time is None: 
         print("Jacobi constant stayed within tolerance the whole run.")
     else:
         print(f"Jacobi constant first exceeded tolerance at t = {first_break_time:.4f}")
+
+    print(f"{'point':<6}{'x':>10}{'y':>10}{'|accel|':>12}{'C':>9}")
+
+    for name, (x, y) in lp.all_points().items():
+        J = dyn.jacobi_constant(np.array([x, y, 0, 0, 0, 0.0]))
+        print(f"{name:<6}{x:>10.5f}{y:>10.5f}{lp.acceleration_at((x, y)):>12.1e}{zvc.C_from_J(J):>9.4f}")
  
  
 if __name__ == "__main__":
