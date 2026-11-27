@@ -4,6 +4,7 @@
 
 # imports
 import numpy as np
+from scipy.integrate import solve_ivp
 
 # some constants
 G = 6.67430e-11  # gravitational constant in m^3 kg
@@ -74,14 +75,14 @@ def equations_of_motion(state):
     x, y, z, vx, vy, vz = state
     r1, r2 = distances(state)
 
-    # accelerations in the rotating frame'''
+    # accelerations in the rotating frame
     ax = 2 * vy + x - (1 - mu) * (x + mu) / r1**3 - mu * (x - 1 + mu) / r2**3
     ay = -2 * vx + y - (1 - mu) * y / r1**3 - mu * y / r2**3
     az = -(1 - mu) * z / r1**3 - mu * z / r2**3
  
     return np.array([vx, vy, vz, ax, ay, az])
 
-# runge-kutta solving steps
+# runge-kutta solving steps (notice it is 4th order)
 def rk4_step(state, dt):
     state = np.asarray(state, dtype=float)
     k1 = equations_of_motion(state)
@@ -98,11 +99,7 @@ def kinetic_energy(state):
  
  
 def potential_energy(state):
-    """
-    -(1-mu)/r1 - mu/r2 - 1/2[(1-mu) r1^2 + mu r2^2]  (the equation from your notes).
-    In the plane the centrifugal piece equals 1/2(x^2 + y^2) + 1/2 mu(1-mu); it is
-    written that way so it stays correct if z is non-zero.
-    """
+    # returns potential energy of the tertiary mass
     x, y = state[0], state[1]
     r1, r2 = distances(state)
     centrifugal = 0.5 * (x**2 + y**2) + 0.5 * mu * (1 - mu)
@@ -112,4 +109,15 @@ def potential_energy(state):
 def jacobi_constant(state):
     return kinetic_energy(state) + potential_energy(state)
 
+# ------------------- solve_ivp method -----------------------
+
+# use solve_ivp using the DOP853 method
+def dop853_step(state, dt, rtol=1e-12, atol=1e-12):
+    # advance one fixed step dt with SciPy's adaptive DOP853 integrator, so it can be
+    # compared head-to-head with rk4_step. Inside the step it takes as many smaller
+    # internal steps as it needs to meet rtol/atol.
+    sol = solve_ivp(lambda t, y: equations_of_motion(y), (0.0, dt),
+                    np.asarray(state, dtype=float),
+                    method="DOP853", rtol=rtol, atol=atol)
+    return sol.y[:, -1]
 
