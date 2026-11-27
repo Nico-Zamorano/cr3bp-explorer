@@ -1,0 +1,23 @@
+/* color sheet */
+
+:root {
+  --primary-gray: #323538;
+  --primary-green: #17492c;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+/* object styles */
+
+p {
+    color: white;
+}
