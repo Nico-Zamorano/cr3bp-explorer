@@ -7,12 +7,7 @@ import matplotlib.pyplot as plt
 import dynamics as dyn
 
 
-# ---------------------------------------------------------------------------
-# Converting between your J and the "standard" Jacobi constant C in textbooks
-# ---------------------------------------------------------------------------
-# The standard form is C = x^2 + y^2 + 2(1-mu)/r1 + 2 mu/r2 - v^2.
-# Your J = 1/2 v^2 + U includes the constant 1/2 mu(1-mu) in its centrifugal term,
-# so  C = -2J - mu(1-mu).
+# convert between J and the "standard" Jacobi constant C in textbooks
 
 def C_from_J(J):
     return -2 * J - dyn.mu * (1 - dyn.mu)
@@ -22,9 +17,7 @@ def J_from_C(C):
     return -(C + dyn.mu * (1 - dyn.mu)) / 2
 
 
-# ---------------------------------------------------------------------------
-# Potential on a grid (vectorized: no loops)
-# ---------------------------------------------------------------------------
+# potential on a grid
 def potential_on_grid(X, Y):
     # changes potential energy function to only take x and y inputs. allows it to be called on grid points
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -70,7 +63,7 @@ class zero_velocity_curves:
 
 
 
-# Example: runs only when you execute this file directly
+# runs only when you execute this file directly
 if __name__ == "__main__":
     # Standard Earth-Moon values: C_L1 ~ 3.188, C_L2 ~ 3.172, C_L3 ~ 3.012
     C_values = [3.19, 3.17, 3.01]

@@ -114,7 +114,9 @@ def jacobi_constant(state):
 # use solve_ivp using the DOP853 method
 def dop853_step(state, dt, rtol=1e-12, atol=1e-12):
     # advance one fixed step dt with SciPy's adaptive DOP853 integrator, so it can be
-    # compared head-to-head with rk4_step. Inside the step it takes as many smaller
+    # compared head-to-head with rk4_step 
+
+    # inside the step it takes as many smaller
     # internal steps as it needs to meet rtol/atol.
     sol = solve_ivp(lambda t, y: equations_of_motion(y), (0.0, dt),
                     np.asarray(state, dtype=float),

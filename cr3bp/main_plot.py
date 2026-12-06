@@ -1,6 +1,5 @@
 # This file is the first checkpoint in understanding the CR3BP. It will calculate the Jacobi 
 # constant and plot the trajectory of a satellite in the Earth-Moon system.
-print("Hello Jacobi!")
 
 # dynamics are imported from dynamics.py
 # imports
@@ -15,12 +14,12 @@ import lagrange as lgr
 # --------------- adjustable settings -----------------
 
 DT = 0.005            # RK4 step (nondimensional). Smaller = more accurate
-STEPS_PER_FRAME = 5   # RK4 steps computed between screen redraws
+STEPS_PER_FRAME = 3   # RK4 steps computed between screen redraws
 INTERVAL_MS = 20        # delay between frames (20 ms = 50 fps)
 T_MAX = 60.0            # stop after this much simulated time
 JACOBI_TOL = 1e-8       # relative drift that counts as "constant broke"
 ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentre
-START_MODE = "rest"    # "or bit" = circular Earth orbit, "rest" = your original
+START_MODE = "rest"    # "orbit" = circular Earth orbit, "rest" = your original
 
  
 # ---------------  Satellite and initial conditions  -------------------
@@ -36,7 +35,7 @@ initial_velocity_z = 0.0 # m/s
 satellite = dyn.spacecraft("Satellite", 1000, [initial_x, initial_y, initial_z], [initial_velocity_x, initial_velocity_y, initial_velocity_z])
 
 if START_MODE == "rest":
-    state0 = satellite.state_nd()   # at rest in the rotating frame: falls into Earth
+    state0 = satellite.state_nd() 
 else:
     state0 = dyn.earth_circular_orbit_state(satellite.position)
  
@@ -44,7 +43,7 @@ state = state0.copy()
 t = 0.0
 J0 = dyn.jacobi_constant(state0)
  
-# History, recorded on EVERY RK4 step 
+# history, recorded on EVERY RK4 step 
 t_hist = [0.0]
 J_hist = [J0]
 drift_hist = [0.0]
