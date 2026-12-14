@@ -5,14 +5,14 @@
 /* color sheet */
 
 :root {
-  --bg: #fbfbfd;
-  --surface: #f0f2f7;
-  --text: #1c2030;
-  --muted: #5b6275;
-  --accent: #2457d6;
-  --accent-soft: #e4ebfc;
-  --border: #d9dde8;
-  --code-bg: #eef0f6;
+  --bg: #05070c;
+  --surface: #181c2e;
+  --text: #e6e9f2;
+  --muted: #9aa2b8;
+  --accent: #7aa2ff;
+  --accent-soft: #1d2646;
+  --border: #2a3050;
+  --code-bg: #1a1f35;
   --max-width: 72rem;
   --radius: 8px;
   --font-body: 'Inter', sans-serif;
@@ -20,22 +20,9 @@
   --font-pixel: 'Pixelify Sans', sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #0f1220;
-    --surface: #181c2e;
-    --text: #e6e9f2;
-    --muted: #9aa2b8;
-    --accent: #7aa2ff;
-    --accent-soft: #1d2646;
-    --border: #2a3050;
-    --code-bg: #1a1f35;
-  }
-}
-
 html { scroll-behavior: smooth; }
 
-/* ---------- base ---------- */
+/* ---------- general ---------- */
 
 html {
   scroll-behavior: smooth;
@@ -51,6 +38,69 @@ body {
   font-size: 1.0625rem;
   line-height: 1.7;
 }
+
+/* ----------- cursor ---------- */
+
+#astro-cursor {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 36px;
+  height: 36px;
+  border: 1px solid rgba(56, 189, 248, 0.6);
+  border-radius: 50%;
+  pointer-events: none; /* Crucial so clicks pass through to links */
+  transform: translate(-50%, -50%);
+  transition: width 0.2s, height 0.2s, border-color 0.2s;
+  z-index: 9999;
+}
+
+/* Central star/singularity dot */
+
+#astro-cursor::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  background: #ffffff;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+/* Orbiting test particle */
+
+.satellite {
+  width: 100%;
+  height: 100%;
+  animation: orbit 2.5s linear infinite;
+}
+
+.satellite::before {
+  content: '';
+  position: absolute;
+  top: -3px;
+  left: 50%;
+  width: 5px;
+  height: 5px;
+  background: #38bdf8;
+  border-radius: 50%;
+  box-shadow: 0 0 6px #38bdf8;
+}
+
+/* Expand gravity well on hover */
+#astro-cursor.hovering {
+  width: 52px;
+  height: 52px;
+  border-color: #f59e0b;
+}
+
+@keyframes orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
 
 /* ---------- headings ---------- */
 
@@ -99,6 +149,7 @@ h4 {
   padding: 0;
   box-sizing: border-box;
   font-family: sans-serif;
+  cursor: none !important; /* Hide default cursor */
 }
 
 /* Side Navigation Bar */
@@ -147,6 +198,31 @@ h4 {
   font-size: 1.15rem;
 }
 
+/* background */
+
+.bg-layer {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-color: var(--bg-deep);
+  background-image:
+    /* subtle vignette to darken screen edges */
+    radial-gradient(circle at 50% 50%, transparent 45%, rgba(3, 5, 9, 0.85) 100%),
+    /* your generated CR3BP contour SVG */
+    url("cr3bp_bg.svg"),
+    /* deep space ambient glow behind the primaries */
+    radial-gradient(ellipse at 50% 50%, var(--bg-nebula) 0%, var(--bg-deep) 75%);
+  background-size: cover, min(1400px, 95vw) auto, cover;
+  background-position: center, center, center;
+  background-repeat: no-repeat;
+}
+
+/* spacer */
+.spacer {
+  height: 3rem; /* Adjust the height as needed */
+}
+
 /* text */
 
 p {
@@ -154,9 +230,38 @@ p {
   font-size: 1.0625rem;
   font-weight: 400;
   font-family: var(--font-mono);
+  background: rgba(5, 7, 12, 0.65);
 }
 
+.equation-box {
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: rgba(5, 7, 12, 0.65);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  overflow-x: auto;
+}
+
+
+
 /* animations */
+
+.typewriter.typing::after {
+  content: "▋";
+  color: #38bdf8;
+  margin-left: 3px;
+  animation: blink 0.8s steps(2, start) infinite;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
 
 @keyframes slide-down-in {
     0% {

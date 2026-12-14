@@ -13,13 +13,13 @@ import lagrange as lgr
 
 # --------------- adjustable settings -----------------
 
-DT = 0.005            # RK4 step (nondimensional). Smaller = more accurate
-STEPS_PER_FRAME = 3   # RK4 steps computed between screen redraws
+DT = 0.005              # RK4 step (nondimensional). Smaller = more accurate
+STEPS_PER_FRAME = 10    # RK4 steps computed between screen redraws
 INTERVAL_MS = 20        # delay between frames (20 ms = 50 fps)
 T_MAX = 60.0            # stop after this much simulated time
 JACOBI_TOL = 1e-8       # relative drift that counts as "constant broke"
 ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentre
-START_MODE = "rest"    # "orbit" = circular Earth orbit, "rest" = your original
+START_MODE = "rest"     # "orbit" = circular Earth orbit, "rest" = your original
 
  
 # ---------------  Satellite and initial conditions  -------------------
@@ -162,11 +162,29 @@ def main():
             anim.event_source.stop()
         return trail, sat_dot, drift_line
  
-    anim = FuncAnimation(fig, update, interval=INTERVAL_MS,
-                         blit=False, cache_frame_data=False)
+    anim = FuncAnimation(
+        fig,
+        update,
+        interval=INTERVAL_MS,
+        blit=False,
+        cache_frame_data=False
+        )
 
     plt.tight_layout()
-    plt.show() 
+
+    print("Starting GIF export...")
+
+    anim.save(
+        "main-window.gif",
+        writer="pillow",
+        fps=15,
+        dpi=45,
+        progress_callback=lambda i, n: print(
+            f"Rendering frame {i+1}/{n}"
+            )
+        )
+
+    print("GIF successfully saved!")
  
     print("\n--- Run summary ---")
     print(f"Stopped because: {stop_reason}")

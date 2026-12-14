@@ -20,6 +20,20 @@
     ></script>
   </head>
   <body>
+    <canvas
+      id="cr3bp-canvas"
+      aria-hidden="true"
+      style="
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100vw;
+        height: 100vh;
+        z-index: -1;
+        pointer-events: none;
+      "
+    ></canvas>
+
     <nav class="sidebar">
       <ul class="sidebar u1">
         <li><a href="#WhyTakeOrbit">Purpose</a></li>
@@ -30,17 +44,18 @@
       </ul>
     </nav>
     <h1>Exploring the Circular Restricted Three-Body Problem</h1>
-    <section class="WhyTakeOrbit">
+    <section id="WhyTakeOrbit">
       <h2 class="WhyTakeOrbit header">Why take Orbit?</h2>
       <p class="subtitle"></p>
-      <p>
+      <p class="typewriter">
         The 3 Body Problem is one of those buzzwords that spikes the ears of any
         physics student, the initial idea of tackling such a problem is
         captivating, at least for me it is. Though, you soon find out how
         impossible of a task this really is, and how computationally intenese it
         is to even simulate. So I had to settle for something else.
       </p>
-      <p>
+      <div class="spacer"></div>
+      <p class="typewriter">
         The idea behind this project was to fully explore, dissect and simulate
         the simpler
         <strong>Circular Restricted 3 Body Problem.</strong> The CR3BP is a
@@ -48,31 +63,37 @@
         understanding and computation behind the physics of the scenario. Two
         restrictions make this possible:
       </p>
-      <p>1. The third mass has no effect on the others (m3 << m1 and m2)</p>
-      <p>
+      <div class="equation-box">
+        1. The third mass has no effect on the others (m3 << m1 and m2)
+      </div>
+      <div class="equation-box">
         2. The two larger masses are orbitting in a
         <strong>circle</strong> about their common center of mass.
-      </p>
+      </div>
     </section>
-    <section class="TheMath">
+    <section id="TheMath">
       <h2 class="TheMath header">MATH, ugh......</h2>
       <p class="subtitle"></p>
-      <p>Before bla bla bla</p>
+      <p class="typewriter">Before bla bla bla</p>
+      <div class="equation-box">
+        &Omega;(x, y, z) = &frac12;(x&sup2; + y&sup2;) + (1 &minus;
+        &mu;)/r&#8321; + &mu;/r&#8322;
+      </div>
     </section>
-    <section class="MainWindow">
+    <section id="MainWindow">
       <h2 class="MainWindow header">Main Window</h2>
       <p class="subtitle"></p>
-      <p>
+      <p class="typewriter">
         The main window is where the simulation takes place, and what was firsdt
         built. It applies the all the mathematical equations discussed above to
         the third body, and simulates its motion in the rotating frame of
         reference.
       </p>
     </section>
-    <section class="ChangingSolvers">
+    <section id="ChangingSolvers">
       <h2 class="ChangingSolvers header">Changing Solvers</h2>
       <p class="subtitle"></p>
-      <p>
+      <p class="typewriter">
         The user can change the solver used to integrate the equations of motion
         of the third body. The user can choose between the Runge-Kutta 4th order
         method, and the Dormand-Prince 5th order method. The user can also
@@ -80,19 +101,48 @@
         motion of the third body.
       </p>
     </section>
-    <section class="TheMission">
+    <section id="TheMission">
       <h2 class="TheMission header">The Mission</h2>
       <p class="subtitle"></p>
-      <p>
+      <p class="typewriter">
         Astrodynamical engineering is about application, the sport of using
         these methods, equations and simlation strategies to solve real
         problems, like mission planning.
       </p>
-      <p>
+      <p class="typewriter">
         For the final aspect fo this deep dive, we will plan a tranfer orbit
         missiion, with the intent of starting in low earth orbit, and performing
         a moon fly by.
       </p>
     </section>
+    <footer>
+      <div class="spacer"></div>
+      <div id="footer-content">
+        <p class="footer-text">
+          This project was created by Nico Zamorano, a student at the University
+          of Waterloo. The source code for this project is available on GitHub.
+        </p>
+        <p>&copy; 2026 Nico Zamorano. All rights reserved.</p>
+
+        <nav>
+          <a
+            class="footer link"
+            href="https://github.com/nicozamorano/cr3bp-explorer"
+            target="_blank"
+            >GitHub Repository</a
+          >
+          |
+          <a class="footer link" href="mailto:nhemmons@uwaterloo.ca"
+            >Contact Me!</a
+          >
+          |
+        </nav>
+      </div>
+    </footer>
+    <div id="astro-cursor">
+      <div class="satellite"></div>
+    </div>
+    <script src="cr3bp.js"></script>
+    <script src="script.js"></script>
   </body>
 </html>
