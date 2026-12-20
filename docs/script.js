@@ -10,7 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
     el.classList.add("typing");
 
     let index = 0;
-    const speed = 10; // Milliseconds per character (lower = faster)
+    const speed = 40; // Milliseconds per character (lower = faster)
 
     const timer = setInterval(() => {
       el.textContent += fullText.charAt(index);

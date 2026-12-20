@@ -43,11 +43,17 @@
         <li><a href="#TheMission">Mission</a></li>
       </ul>
     </nav>
-    <h1>Exploring the Circular Restricted Three-Body Problem</h1>
+    <section id="title-spacer">
+      <h1 class="typewriter" id="main-title">
+        Exploring the Circular Restricted Three-Body Problem
+      </h1>
+      <p class="subtitle" class="typewriter" id="main-title-subtitle">
+        A deep dive into the dynamics of celestial mechanics
+      </p>
+    </section>
     <section id="WhyTakeOrbit">
       <h2 class="WhyTakeOrbit header">Why take Orbit?</h2>
-      <p class="subtitle"></p>
-      <p class="typewriter">
+      <p>
         The 3 Body Problem is one of those buzzwords that spikes the ears of any
         physics student, the initial idea of tackling such a problem is
         captivating, at least for me it is. Though, you soon find out how
@@ -55,7 +61,7 @@
         is to even simulate. So I had to settle for something else.
       </p>
       <div class="spacer"></div>
-      <p class="typewriter">
+      <p>
         The idea behind this project was to fully explore, dissect and simulate
         the simpler
         <strong>Circular Restricted 3 Body Problem.</strong> The CR3BP is a
@@ -73,8 +79,7 @@
     </section>
     <section id="TheMath">
       <h2 class="TheMath header">MATH, ugh......</h2>
-      <p class="subtitle"></p>
-      <p class="typewriter">Before bla bla bla</p>
+      <p>Before bla bla bla</p>
       <div class="equation-box">
         &Omega;(x, y, z) = &frac12;(x&sup2; + y&sup2;) + (1 &minus;
         &mu;)/r&#8321; + &mu;/r&#8322;
@@ -82,18 +87,80 @@
     </section>
     <section id="MainWindow">
       <h2 class="MainWindow header">Main Window</h2>
-      <p class="subtitle"></p>
-      <p class="typewriter">
-        The main window is where the simulation takes place, and what was firsdt
-        built. It applies the all the mathematical equations discussed above to
-        the third body, and simulates its motion in the rotating frame of
-        reference.
+      <p>
+        Matplotlib will be used for visualization of the simulations. The main
+        window is what I call the the grid display that will be used throughout
+        this project, and was created while first implementing the main
+        mathematics that govern the movement of the satellite. I implemented
+        this first by creating a file
+        <strong>dynamics.py</strong> that contains functions returning the
+        derivatives of the state vector using the above equations of motion, as
+        well as our first and initial solving method,
+        <strong>Runge-Kutta 4th order</strong>. I'll include a snippet of my
+        equations of motion code below:
       </p>
+      <div class="code-box">
+        <pre><code class="python">def equations_of_motion(state):
+    x, y, z, vx, vy, vz = state
+    r1, r2 = distances(state)
+
+    # accelerations in the rotating frame
+    ax = 2 * vy + x - (1 - mu) * (x + mu) / r1**3 - mu * (x - 1 + mu) / r2**3
+    ay = -2 * vx + y - (1 - mu) * y / r1**3 - mu * y / r2**3
+    az = -(1 - mu) * z / r1**3 - mu * z / r2**3
+ 
+    return np.array([vx, vy, vz, ax, ay, az])
+</code></pre>
+      </div>
+      <p class="subtitle"></p>
+      <p>
+        After first implementing the equations of motion, equations were added
+        to calculate and monitor the Jacobi constant, along with a window that
+        displays its drift from the initial value, this will become largely
+        important later on when we start to explore the effects of changing
+        solvers and time steps. The equation for the Jacobi constant is as
+        follows:
+      </p>
+      <div class="equation-box">
+        C = 2&Omega;(x, y, z) &minus; (x'&sup2; + y'&sup2; + z'&sup2;)
+      </div>
+      <p>
+        Using the jacobi constant, we can then calculate the zero velocity
+        surfaces, which are the surfaces that define the regions of space where
+        our satellite is not allowed to go, due to insufficient energy. I did
+        this with a sperate file zwc.py, which loops over a grid of points in
+        the x-y plane, and calculates the value of the jacobi constant at each
+        point, and then plots the contour of the zero velocity curves.
+      </p>
+      <p>
+        The final point of info I wanted to add to the main window was a mapping
+        of the lagrange points, points in space where the gravity induced by the
+        earth and the moon are equal and opposite, causing a satellite to remain
+        stationary with repsect to them, like a ball settling in a bowl. I show
+        these with red dots:
+      </p>
+      <p>
+        With these four aspects, the motion, jacobi drift monitoring, zero
+        velocity curves and lagrange point mapping, I thought the inherit
+        display and could communicate the aspects of this "circular restricted
+        case" pretty well. The Main Window was complete:
+      </p>
+      <video
+        id="main-window-video"
+        width="640"
+        height="360"
+        controls
+        autoplay
+        muted
+        loop
+      >
+        <source src="main-window-web.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
     </section>
     <section id="ChangingSolvers">
       <h2 class="ChangingSolvers header">Changing Solvers</h2>
-      <p class="subtitle"></p>
-      <p class="typewriter">
+      <p>
         The user can change the solver used to integrate the equations of motion
         of the third body. The user can choose between the Runge-Kutta 4th order
         method, and the Dormand-Prince 5th order method. The user can also
@@ -103,13 +170,12 @@
     </section>
     <section id="TheMission">
       <h2 class="TheMission header">The Mission</h2>
-      <p class="subtitle"></p>
-      <p class="typewriter">
+      <p>
         Astrodynamical engineering is about application, the sport of using
         these methods, equations and simlation strategies to solve real
         problems, like mission planning.
       </p>
-      <p class="typewriter">
+      <p>
         For the final aspect fo this deep dive, we will plan a tranfer orbit
         missiion, with the intent of starting in low earth orbit, and performing
         a moon fly by.

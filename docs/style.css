@@ -13,6 +13,7 @@
   --accent-soft: #1d2646;
   --border: #2a3050;
   --code-bg: #1a1f35;
+  --text-code: #78b8dd;
   --max-width: 72rem;
   --radius: 8px;
   --font-body: 'Inter', sans-serif;
@@ -183,12 +184,15 @@ h4 {
   display: block;        /* Makes the entire row clickable */
   padding: 8px 12px;
   border-radius: 6px;
-  transition: background 0.2s;
+  transition: background-color 0.2s, scale 0.2s, color 0.2s, translate 0.2s; /* Smooth transition for hover effects */
+  
 }
 
 .sidebar a:hover {
   background-color: #2e2e48;
   color: white;
+  scale: 1.1; /* Slightly enlarges the link on hover */
+  translate: -30px 0; /* Adjust pixel value as needed */
 }
 
 /* line */
@@ -196,6 +200,14 @@ h4 {
   margin-top: -0.4em;
   color: var(--muted);
   font-size: 1.15rem;
+}
+
+/* shorter line */
+.subtitle-short {
+  margin-top: -0.4em;
+  color: var(--muted);
+  font-size: 1.15rem;
+  max-width: 30ch;
 }
 
 /* background */
@@ -225,6 +237,22 @@ h4 {
 
 /* text */
 
+#title-spacer {
+  height: 100rem; 
+}
+
+#main-title {
+  font-size: 2.1rem;
+  letter-spacing: -0.02em;
+  margin-top: 0.5em;
+  translate: 0 20rem;
+}
+
+#main-title-subtitle {
+  translate: 0 20rem;
+}
+
+
 p {
   animation: slide-up-in 1s ease-in-out;
   font-size: 1.0625rem;
@@ -236,6 +264,7 @@ p {
 .equation-box {
   margin-top: 1.25rem;
   padding: 1rem 1.25rem;
+  animation: slide-up-in 1s ease-in-out;
   background: rgba(5, 7, 12, 0.65);
   border-left: 3px solid var(--accent-cyan);
   border-radius: 6px;
@@ -243,8 +272,47 @@ p {
   font-size: 1.05rem;
   color: var(--text-primary);
   overflow-x: auto;
+  transition: transform 0.4s ease, box-shadow 0.4s ease, font-size 0.4s ease, font-weight 0.4s ease, color 0.4s ease;
 }
 
+.equation-box:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  font-size: 1.075rem;
+  font-weight: 500;
+  transform: scale(1.02);
+  color: var(--text-code);
+}
+
+.code-box {
+  margin-top: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: rgba(5, 7, 12, 0.65);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  overflow-x: auto;
+  transition: transform 0.4s ease, box-shadow 0.4s ease, font-size 0.4s ease, font-weight 0.4s ease, color 0.4s ease;
+}
+
+.code-box:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+  font-size: 1.075rem;
+  font-weight: 500;
+  transform: scale(1.02);
+  color: var(--text-code);
+}
+
+/* videos */
+
+#main-window-video {
+  width: 100%;
+  height: auto;
+  border-radius: var(--radius);
+  margin-top: 1.5rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
 
 
 /* animations */

@@ -3,19 +3,24 @@
 
 # dynamics are imported from dynamics.py
 # imports
+from turtle import update
+
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation
- 
+from matplotlib.animation import FuncAnimation, FFMpegWriter
+import imageio_ffmpeg
+
+plt.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
+
 import dynamics as dyn
 import zero_v_curve as zvc
 import lagrange as lgr
 
 # --------------- adjustable settings -----------------
 
-DT = 0.005              # RK4 step (nondimensional). Smaller = more accurate
-STEPS_PER_FRAME = 10    # RK4 steps computed between screen redraws
-INTERVAL_MS = 20        # delay between frames (20 ms = 50 fps)
+DT = 0.0025             # RK4 step (nondimensional). Smaller = more accurate
+STEPS_PER_FRAME = 8     # RK4 steps computed between screen redraws
+INTERVAL_MS = 33        # delay between frames (33 ms = 30 fps)
 T_MAX = 60.0            # stop after this much simulated time
 JACOBI_TOL = 1e-8       # relative drift that counts as "constant broke"
 ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentre
@@ -161,10 +166,17 @@ def main():
         if not running:
             anim.event_source.stop()
         return trail, sat_dot, drift_line
- 
+
+    n_steps = int(np.ceil(T_MAX / DT))
+    n_frames = int(np.ceil(n_steps / STEPS_PER_FRAME))
+
+    print(f"Total integration steps: {n_steps}")
+    print(f"Maximum animation frames: {n_frames}")
+
     anim = FuncAnimation(
         fig,
         update,
+        frames=range(n_frames),
         interval=INTERVAL_MS,
         blit=False,
         cache_frame_data=False
@@ -172,19 +184,25 @@ def main():
 
     plt.tight_layout()
 
-    print("Starting GIF export...")
+    print("Starting MP4 export...", flush=True)
+
+    writer = FFMpegWriter(
+        fps=30,
+        codec="libx264",
+        bitrate=5000
+        )
 
     anim.save(
-        "main-window.gif",
-        writer="pillow",
-        fps=15,
-        dpi=45,
+        "main-window.mp4",
+        writer=writer,
+        dpi=100,
         progress_callback=lambda i, n: print(
-            f"Rendering frame {i+1}/{n}"
+            f"Rendering frame {i+1}/{n}",
+            flush=True
             )
         )
 
-    print("GIF successfully saved!")
+    print("MP4 successfully saved!", flush=True)
  
     print("\n--- Run summary ---")
     print(f"Stopped because: {stop_reason}")
