@@ -5,17 +5,28 @@
     <title>Exploring the Circular Restricted Three-Body Problem</title>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="stylesheet" href="style.css" />
-    <link rel="preconnect" href="https://googleapis.com" />
-    <link rel="preconnect" href="https://gstatic.com" crossorigin />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://gstatic.com" crossorigin />
-    <link href="https://googleapis.com" rel="stylesheet" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=JetBrains+Mono&family=Pixelify+Sans:wght@400..700&display=swap"
       rel="stylesheet"
     />
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [
+            ["$", "$"],
+            ["\\(", "\\)"],
+          ],
+          displayMath: [
+            ["$$", "$$"],
+            ["\\[", "\\]"],
+          ],
+        },
+      };
+    </script>
     <script
-      async
+      defer
       src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"
     ></script>
   </head>
@@ -37,21 +48,23 @@
     <nav class="sidebar">
       <ul class="sidebar u1">
         <li><a href="#WhyTakeOrbit">Purpose</a></li>
-        <li><a href="#TheMath">Theory</a></li>
+        <li><a href="#TheMath">Implementation</a></li>
         <li><a href="#MainWindow">Simulation</a></li>
         <li><a href="#ChangingSolvers">Solvers</a></li>
         <li><a href="#TheMission">Mission</a></li>
       </ul>
     </nav>
+
     <section id="title-spacer">
-      <h1 class="typewriter" id="main-title">
+      <h1 class="typewriter title-fade-out" id="main-title">
         Exploring the Circular Restricted Three-Body Problem
       </h1>
-      <p class="subtitle" class="typewriter" id="main-title-subtitle">
-        A deep dive into the dynamics of celestial mechanics
+      <p class="subtitle title-fade-out" id="main-title-subtitle">
+        Cause i wanted to actually know how it works lol
       </p>
     </section>
-    <section id="WhyTakeOrbit">
+
+    <section id="WhyTakeOrbit" class="reveal-section">
       <h2 class="WhyTakeOrbit header">Why take Orbit?</h2>
       <p>
         The 3 Body Problem is one of those buzzwords that spikes the ears of any
@@ -70,22 +83,59 @@
         restrictions make this possible:
       </p>
       <div class="equation-box">
-        1. The third mass has no effect on the others (m3 << m1 and m2)
+        1. The third mass has no effect on the others (m3 &lt;&lt; m1 and m2)
       </div>
       <div class="equation-box">
         2. The two larger masses are orbitting in a
         <strong>circle</strong> about their common center of mass.
       </div>
+      <p>
+        Therefore, we might as well use our well known earth and moon for this
+        representation, as the simplification still closely resembels their
+        relationship in reality.
+      </p>
     </section>
-    <section id="TheMath">
-      <h2 class="TheMath header">MATH, ugh......</h2>
-      <p>Before bla bla bla</p>
-      <div class="equation-box">
-        &Omega;(x, y, z) = &frac12;(x&sup2; + y&sup2;) + (1 &minus;
-        &mu;)/r&#8321; + &mu;/r&#8322;
+
+    <section id="TheMath" class="reveal-section">
+      <h2 class="TheMath header">Math -> Code, ugh......</h2>
+      <p>
+        We will start by jumping right into each main aspect of the probelm our
+        simulation tracks and computes, each section will cover breifly the
+        mathematics and the implementation/python used to add to the system.
+      </p>
+      <div class="spacer"></div>
+      <h3 class="TheMath header">Equations of Motion</h3>
+      <p>
+        The motion of our satellite between the earth and the moon will be
+        described by three dervied equations, one for each direction. I will
+        spare the long derivation, but will note that they come from newtons
+        force laws + the restrictions stated above. It is also important to know
+        that these equations began with dependency on the rate of rotation of
+        the reference frame our satellite sits in, as the earth and moon are
+        roating eachother at a certain speed, but the final equations are
+        independent of this speed &Omega;. In the end, the three components of
+        the motion for the tertiary body (our sattelite), can be described by
+        the following
+        <strong>dimensionless</strong> equations:
+      </p>
+      <!-- prettier-ignore -->
+      <div class="equation-box eq-live no-typewriter">
+        $$
+        \begin{aligned}
+          \ddot{x}^* - 2\dot{y}^* - x^* &= -\frac{1 - \pi_2}{\sigma^3}(x^* + \pi_2) - \frac{\pi_2}{\psi^3}(x^* - 1 + \pi_2) \\
+          \ddot{y}^* + 2\dot{x}^* - y^* &= -\frac{1 - \pi_2}{\sigma^3}y^* - \frac{\pi_2}{\psi^3}y^* \\
+          \ddot{z}^* &= -\frac{1 - \pi_2}{\sigma^3}z^* - \frac{\pi_2}{\psi^3}z^*
+        \end{aligned}
+        $$
       </div>
+      <p>
+        It should be noted that these equations are also
+        <strong>independent</strong> of the distance between the eartha nd the
+        moon can therfore be used to represent a wide variety of circularly
+        restricted three body systems.
+      </p>
     </section>
-    <section id="MainWindow">
+    <section id="MainWindow" class="reveal-section">
       <h2 class="MainWindow header">Main Window</h2>
       <p>
         Matplotlib will be used for visualization of the simulations. The main
@@ -108,11 +158,10 @@
     ax = 2 * vy + x - (1 - mu) * (x + mu) / r1**3 - mu * (x - 1 + mu) / r2**3
     ay = -2 * vx + y - (1 - mu) * y / r1**3 - mu * y / r2**3
     az = -(1 - mu) * z / r1**3 - mu * z / r2**3
- 
+
     return np.array([vx, vy, vz, ax, ay, az])
 </code></pre>
       </div>
-      <p class="subtitle"></p>
       <p>
         After first implementing the equations of motion, equations were added
         to calculate and monitor the Jacobi constant, along with a window that
@@ -132,6 +181,7 @@
         the x-y plane, and calculates the value of the jacobi constant at each
         point, and then plots the contour of the zero velocity curves.
       </p>
+      <div class="spacer"></div>
       <p>
         The final point of info I wanted to add to the main window was a mapping
         of the lagrange points, points in space where the gravity induced by the
@@ -139,6 +189,7 @@
         stationary with repsect to them, like a ball settling in a bowl. I show
         these with red dots:
       </p>
+      <div class="spacer"></div>
       <p>
         With these four aspects, the motion, jacobi drift monitoring, zero
         velocity curves and lagrange point mapping, I thought the inherit
@@ -158,7 +209,8 @@
         Your browser does not support the video tag.
       </video>
     </section>
-    <section id="ChangingSolvers">
+
+    <section id="ChangingSolvers" class="reveal-section">
       <h2 class="ChangingSolvers header">Changing Solvers</h2>
       <p>
         The user can change the solver used to integrate the equations of motion
@@ -168,7 +220,8 @@
         motion of the third body.
       </p>
     </section>
-    <section id="TheMission">
+
+    <section id="TheMission" class="reveal-section">
       <h2 class="TheMission header">The Mission</h2>
       <p>
         Astrodynamical engineering is about application, the sport of using
@@ -181,6 +234,9 @@
         a moon fly by.
       </p>
     </section>
+
+    <section class="spacer-before-footer"></section>
+
     <footer>
       <div class="spacer"></div>
       <div id="footer-content">
@@ -205,9 +261,11 @@
         </nav>
       </div>
     </footer>
+
     <div id="astro-cursor">
       <div class="satellite"></div>
     </div>
+
     <script src="cr3bp.js"></script>
     <script src="script.js"></script>
   </body>

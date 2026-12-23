@@ -1,29 +1,35 @@
-/* imports */
-
-@import url('https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&display=swap');
-
-/* color sheet */
+/*--------------- variable assignments ------------------*/
 
 :root {
   --bg: #05070c;
+  --bg-deep: #030509;
+  --bg-nebula: #0c1224;
   --surface: #181c2e;
   --text: #e6e9f2;
+  --text-primary: #e6e9f2;
   --muted: #9aa2b8;
   --accent: #7aa2ff;
+  --accent-cyan: #38bdf8;
   --accent-soft: #1d2646;
   --border: #2a3050;
   --code-bg: #1a1f35;
   --text-code: #78b8dd;
   --max-width: 72rem;
   --radius: 8px;
-  --font-body: 'Inter', sans-serif;
+  --font-body: "Inter", sans-serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
-  --font-pixel: 'Pixelify Sans', sans-serif;
+  --font-pixel: "Pixelify Sans", sans-serif;
 }
 
-html { scroll-behavior: smooth; }
-
-/* ---------- general ---------- */
+/*--------------- select all -----------------*/
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  cursor: none !important;
+}
 
 html {
   scroll-behavior: smooth;
@@ -36,12 +42,12 @@ body {
   max-width: var(--max-width);
   background: var(--bg);
   color: var(--text);
+  font-family: var(--font-body);
   font-size: 1.0625rem;
   line-height: 1.7;
 }
 
-/* ----------- cursor ---------- */
-
+/*------------- Cursor -------------*/
 #astro-cursor {
   position: fixed;
   top: 0;
@@ -50,16 +56,14 @@ body {
   height: 36px;
   border: 1px solid rgba(56, 189, 248, 0.6);
   border-radius: 50%;
-  pointer-events: none; /* Crucial so clicks pass through to links */
+  pointer-events: none;
   transform: translate(-50%, -50%);
   transition: width 0.2s, height 0.2s, border-color 0.2s;
   z-index: 9999;
 }
 
-/* Central star/singularity dot */
-
 #astro-cursor::after {
-  content: '';
+  content: "";
   position: absolute;
   top: 50%;
   left: 50%;
@@ -70,8 +74,6 @@ body {
   transform: translate(-50%, -50%);
 }
 
-/* Orbiting test particle */
-
 .satellite {
   width: 100%;
   height: 100%;
@@ -79,7 +81,7 @@ body {
 }
 
 .satellite::before {
-  content: '';
+  content: "";
   position: absolute;
   top: -3px;
   left: 50%;
@@ -90,7 +92,6 @@ body {
   box-shadow: 0 0 6px #38bdf8;
 }
 
-/* Expand gravity well on hover */
 #astro-cursor.hovering {
   width: 52px;
   height: 52px;
@@ -102,13 +103,8 @@ body {
   to { transform: rotate(360deg); }
 }
 
-
-/* ---------- headings ---------- */
-
-h1,
-h2,
-h3,
-h4 {
+/* ------------   Headings  ---------------*/
+h1, h2, h3, h4 {
   line-height: 1.25;
   font-weight: 700;
   margin: 2.2em 0 0.6em;
@@ -120,60 +116,40 @@ h1 {
   font-size: 2.1rem;
   letter-spacing: -0.02em;
   margin-top: 0.5em;
-  animation: slide-down-in 2s ease-in-out;
 }
 
 h2 {
   font-size: 1.45rem;
   padding-bottom: 0.3em;
   border-bottom: 1px solid var(--border);
-  animation: slide-down-in 2s ease-in-out;
 }
 
-h3 {
-  font-size: 1.15rem;
-}
+h3 { font-size: 1.15rem; }
 
 h4 {
   font-size: 1rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.06em;
-  animation: slide-down-in 2s ease-in-out;
 }
 
-/* nav */
-
-/* Reset default browser spacing */
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
-  font-family: sans-serif;
-  cursor: none !important; /* Hide default cursor */
-}
-
-/* Side Navigation Bar */
+/* ------------------ sidebar nav ---------------------- */
 .sidebar {
-  position: fixed;      
+  position: fixed;
   top: 20rem;
-  right: 0;              
-  width: 150px;          
-  height: 20vh;        
+  right: 0;
+  width: 210px;
+  height: 20vh;
   background-color: var(--bg);
   color: white;
   padding: 20px;
 }
 
-.sidebar h2 {
-  margin-bottom: 30px;
-}
-
 .sidebar ul {
-  list-style: none;      /* Removes bullet points */
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 15px;             /* Space between links */
+  gap: 15px;
 }
 
 .sidebar a {
@@ -181,65 +157,29 @@ h4 {
   text-decoration: none;
   font-size: 18px;
   font-family: var(--font-pixel);
-  display: block;        /* Makes the entire row clickable */
+  display: block;
   padding: 8px 12px;
   border-radius: 6px;
-  transition: background-color 0.2s, scale 0.2s, color 0.2s, translate 0.2s; /* Smooth transition for hover effects */
-  
+  transition: background-color 0.2s, scale 0.2s, color 0.2s, translate 0.2s;
 }
 
 .sidebar a:hover {
   background-color: #2e2e48;
   color: white;
-  scale: 1.1; /* Slightly enlarges the link on hover */
-  translate: -30px 0; /* Adjust pixel value as needed */
+  scale: 1.1;
+  translate: -30px 0;
 }
 
-/* line */
 .subtitle {
   margin-top: -0.4em;
   color: var(--muted);
   font-size: 1.15rem;
 }
 
-/* shorter line */
-.subtitle-short {
-  margin-top: -0.4em;
-  color: var(--muted);
-  font-size: 1.15rem;
-  max-width: 30ch;
-}
-
-/* background */
-
-.bg-layer {
-  position: fixed;
-  inset: 0;
-  z-index: -1;
-  pointer-events: none;
-  background-color: var(--bg-deep);
-  background-image:
-    /* subtle vignette to darken screen edges */
-    radial-gradient(circle at 50% 50%, transparent 45%, rgba(3, 5, 9, 0.85) 100%),
-    /* your generated CR3BP contour SVG */
-    url("cr3bp_bg.svg"),
-    /* deep space ambient glow behind the primaries */
-    radial-gradient(ellipse at 50% 50%, var(--bg-nebula) 0%, var(--bg-deep) 75%);
-  background-size: cover, min(1400px, 95vw) auto, cover;
-  background-position: center, center, center;
-  background-repeat: no-repeat;
-}
-
-/* spacer */
-.spacer {
-  height: 3rem; /* Adjust the height as needed */
-}
-
-/* text */
-
-#title-spacer {
-  height: 100rem; 
-}
+/*------------- Spacers & hero ---------------*/
+.spacer { height: 3rem; }
+#title-spacer { height: 55rem; }
+.spacer-before-footer { height: 20rem; }
 
 #main-title {
   font-size: 2.1rem;
@@ -252,7 +192,6 @@ h4 {
   translate: 0 20rem;
 }
 
-
 p {
   animation: slide-up-in 1s ease-in-out;
   font-size: 1.0625rem;
@@ -261,51 +200,52 @@ p {
   background: rgba(5, 7, 12, 0.65);
 }
 
-.equation-box {
-  margin-top: 1.25rem;
-  padding: 1rem 1.25rem;
-  animation: slide-up-in 1s ease-in-out;
-  background: rgba(5, 7, 12, 0.65);
-  border-left: 3px solid var(--accent-cyan);
-  border-radius: 6px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 1.05rem;
-  color: var(--text-primary);
-  overflow-x: auto;
-  transition: transform 0.4s ease, box-shadow 0.4s ease, font-size 0.4s ease, font-weight 0.4s ease, color 0.4s ease;
-}
-
-.equation-box:hover {
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  font-size: 1.075rem;
-  font-weight: 500;
-  transform: scale(1.02);
-  color: var(--text-code);
-}
-
+/*----------- equation & code boxes ------------*/
+.equation-box,
 .code-box {
   margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
   padding: 1rem 1.25rem;
   background: rgba(5, 7, 12, 0.65);
   border-left: 3px solid var(--accent-cyan);
   border-radius: 6px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-family: var(--font-mono);
   font-size: 1.05rem;
   color: var(--text-primary);
   overflow-x: auto;
-  transition: transform 0.4s ease, box-shadow 0.4s ease, font-size 0.4s ease, font-weight 0.4s ease, color 0.4s ease;
+  transition: transform 0.4s ease, box-shadow 0.4s ease, color 0.4s ease;
 }
 
+.equation-box {
+  animation: slide-up-in 1s ease-in-out;
+}
+
+.equation-box:hover,
 .code-box:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-  font-size: 1.075rem;
-  font-weight: 500;
   transform: scale(1.02);
   color: var(--text-code);
 }
 
-/* videos */
+/* MathJax-specific overrides so hover doesn't shrink glyphs or clip dots */
+.equation-box.eq-live {
+  font-family: "Times New Roman", Georgia, serif;
+  font-style: normal;
+  overflow-x: auto;
+  overflow-y: visible;
+}
 
+.equation-box.eq-live:hover {
+  transform: none;
+  color: var(--text-code);
+}
+
+.equation-box.eq-live mjx-container,
+.equation-box.eq-live mjx-math {
+  overflow: visible;
+}
+
+/* ---------------- videos ------------------- */
 #main-window-video {
   width: 100%;
   height: auto;
@@ -314,9 +254,7 @@ p {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
 }
 
-
-/* animations */
-
+/* ------------------ animations ----------------------- */
 .typewriter.typing::after {
   content: "▋";
   color: #38bdf8;
@@ -325,28 +263,36 @@ p {
 }
 
 @keyframes blink {
-  to {
-    visibility: hidden;
-  }
+  to { visibility: hidden; }
 }
 
-
 @keyframes slide-down-in {
-    0% {
-        transform: translateY(-100%);
-    }
-
-    100% {
-        transform: translateY(0);
-    }
+  0% { transform: translateY(-100%); }
+  100% { transform: translateY(0); }
 }
 
 @keyframes slide-up-in {
-    0% {
-        transform: translateY(100%);
-    }
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0); }
+}
 
-    100% {
-        transform: translateY(0);
-    }
+@keyframes scroll-fade {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.reveal-section > * {
+  animation: scroll-fade linear both;
+  animation-timeline: view();
+  animation-range: entry 0% cover 20%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reveal-section > * { animation: none; }
 }

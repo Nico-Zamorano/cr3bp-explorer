@@ -1,5 +1,6 @@
-// text typing animation
+// ------------------- text typing animation ------------------------
 
+// the fast one
 document.addEventListener("DOMContentLoaded", () => {
   const elements = document.querySelectorAll(".typewriter");
 
@@ -27,17 +28,20 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 });
 
+
+// the slow one
 document.addEventListener("DOMContentLoaded", () => {
-  const elements = document.querySelectorAll(".equation-box");
+  const elements = document.querySelectorAll(
+    ".equation-box:not(.eq-live):not(.no-typewriter)"
+  );
 
   elements.forEach((el) => {
-    // Grab the clean text and clear the paragraph before starting
     const fullText = el.textContent.replace(/\s+/g, " ").trim();
     el.textContent = "";
     el.classList.add("typing");
 
     let index = 0;
-    const speed = 70; // Milliseconds per character (lower = faster)
+    const speed = 70;
 
     const timer = setInterval(() => {
       el.textContent += fullText.charAt(index);
@@ -45,7 +49,6 @@ document.addEventListener("DOMContentLoaded", () => {
 
       if (index >= fullText.length) {
         clearInterval(timer);
-        // Remove cursor 1.5s after finishing
         setTimeout(() => {
           el.classList.remove("typing");
         }, 1500);
@@ -53,6 +56,9 @@ document.addEventListener("DOMContentLoaded", () => {
     }, speed);
   });
 });
+
+
+// ---------------- cursor function ------------------------
 
 const cursor = document.getElementById('astro-cursor');
 let mouseX = 0, mouseY = 0;
@@ -78,5 +84,24 @@ document.querySelectorAll('a, button, .interactive').forEach((el) => {
   el.addEventListener('mouseenter', () => cursor.classList.add('hovering'));
   el.addEventListener('mouseleave', () => cursor.classList.remove('hovering'));
 });
+
+
+
+// ---------------------  Fade out title as scroll --------------------------
+
+const fadeElements = document.querySelectorAll('.title-fade-out');
+
+window.addEventListener('scroll', () => {
+  const scrollPosition = window.scrollY;
+  const fadeEnd = 300; // Distance in pixels until completely invisible
+
+  // Calculate opacity between 1 and 0
+  const opacity = Math.max(0, 1 - scrollPosition / fadeEnd);
+
+  fadeElements.forEach((el) => {
+    el.style.opacity = opacity;
+  });
+});
+
 
 
