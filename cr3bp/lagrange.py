@@ -44,11 +44,6 @@ class lagrange_points:
         return first_term - second_term - third_term
 
     def collinear_points(self):
-        """
-        The equation blows up at each primary (x = -mu and x = 1 - mu), so each root
-        is bracketed away from those poles and found with brentq, which can't
-        jump across a pole the way an unlucky Newton step can.
-        """
         mu = self.pi_2
         eps = 1e-3
         L1 = brentq(self.collinear_equation, -mu + 0.5, 1 - mu - eps)   # between the primaries
@@ -56,9 +51,7 @@ class lagrange_points:
         L3 = brentq(self.collinear_equation, -1.5, -mu - eps)           # beyond the Earth
         return [(L1, 0.0), (L2, 0.0), (L3, 0.0)]
 
-    # ------------------------------------------------------------------
-    # Convenience
-    # ------------------------------------------------------------------
+    # helpers
     def all_points(self):
         # returns a dictionary of all the lagrange points
         L1, L2, L3 = self.col_points

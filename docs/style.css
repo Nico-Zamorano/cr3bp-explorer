@@ -121,7 +121,7 @@ h1 {
 h2 {
   font-size: 1.45rem;
   padding-bottom: 0.3em;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 2px solid var(--border);
 }
 
 h3 { font-size: 1.15rem; }
@@ -136,7 +136,7 @@ h4 {
 /* ------------------ sidebar nav ---------------------- */
 .sidebar {
   position: fixed;
-  top: 20rem;
+  top: 15rem;
   right: 0;
   width: 210px;
   height: 20vh;
@@ -220,8 +220,21 @@ p {
   animation: slide-up-in 1s ease-in-out;
 }
 
-.equation-box:hover,
-.code-box:hover {
+summary {
+  margin-top: 1.25rem;
+  margin-bottom: 1.25rem;
+  padding: 1rem 1.25rem;
+  background: rgba(5, 7, 12, 0.65);
+  border-left: 3px solid var(--accent-cyan);
+  border-radius: 6px;
+  font-family: var(--font-mono);
+  font-size: 1.05rem;
+  color: var(--text-primary);
+  overflow-x: auto;
+  transition: transform 0.4s ease, box-shadow 0.4s ease, color 0.4s ease;
+}
+
+summary:hover {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
   transform: scale(1.02);
   color: var(--text-code);
@@ -243,6 +256,74 @@ p {
 .equation-box.eq-live mjx-container,
 .equation-box.eq-live mjx-math {
   overflow: visible;
+}
+
+/* ------------------ footer ----------------------- */
+.site-footer {
+  position: relative;
+  padding: 3.5rem 1.5rem 2rem;
+  text-align: center;
+  border-top: 1px solid var(--border);
+  background: linear-gradient(to bottom, var(--bg-nebula), transparent);
+  border-radius: var(--radius) var(--radius) 0 0;
+}
+
+/* a small "satellite" sitting on the top edge, to match your cursor */
+.site-footer::before {
+  content: "";
+  position: absolute;
+  top: -5px;
+  left: 50%;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent-cyan);
+  box-shadow: 0 0 12px var(--accent-cyan);
+  transform: translateX(-50%);
+}
+
+.site-footer p {
+  background: none;
+  animation: none;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.site-footer .footer-title {
+  font-family: var(--font-pixel);
+  font-size: 1.6rem;
+  color: var(--text);
+  margin-bottom: 0.5rem;
+}
+
+.site-footer nav {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1rem;
+  margin: 1.75rem 0;
+}
+
+.site-footer a {
+  padding: 0.5rem 1rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  color: var(--text);
+  font-family: var(--font-pixel);
+  text-decoration: none;
+  transition: border-color 0.2s, color 0.2s, translate 0.2s;
+}
+
+.site-footer a:hover,
+.site-footer a:focus-visible {
+  border-color: var(--accent-cyan);
+  color: var(--accent-cyan);
+  translate: 0 -3px;
+}
+
+.site-footer .footer-fine {
+  font-size: 0.8rem;
+  opacity: 0.7;
 }
 
 /* ---------------- videos ------------------- */

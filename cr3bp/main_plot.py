@@ -18,7 +18,7 @@ import lagrange as lgr
 
 # --------------- adjustable settings -----------------
 
-DT = 0.0025             # RK4 step (nondimensional). Smaller = more accurate
+DT = 0.01               # RK4 step (nondimensional). Smaller = more accurate
 STEPS_PER_FRAME = 8     # RK4 steps computed between screen redraws
 INTERVAL_MS = 33        # delay between frames (33 ms = 30 fps)
 T_MAX = 60.0            # stop after this much simulated time
@@ -193,7 +193,7 @@ def main():
         )
 
     anim.save(
-        "main-window.mp4",
+        "altered-time-step.mp4",
         writer=writer,
         dpi=100,
         progress_callback=lambda i, n: print(

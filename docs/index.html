@@ -50,8 +50,9 @@
         <li><a href="#WhyTakeOrbit">Purpose</a></li>
         <li><a href="#TheMath">Implementation</a></li>
         <li><a href="#MainWindow">Simulation</a></li>
-        <li><a href="#ChangingSolvers">Solvers</a></li>
+        <li><a href="#Alterations">Alterations</a></li>
         <li><a href="#TheMission">Mission</a></li>
+        <li><a href="#Conclusion">Conclusion</a></li>
       </ul>
     </nav>
 
@@ -65,7 +66,7 @@
     </section>
 
     <section id="WhyTakeOrbit" class="reveal-section">
-      <h2 class="WhyTakeOrbit header">Why take Orbit?</h2>
+      <h2 class="WhyTakeOrbit header">Why Take Orbit?</h2>
       <p>
         The 3 Body Problem is one of those buzzwords that spikes the ears of any
         physics student, the initial idea of tackling such a problem is
@@ -103,7 +104,6 @@
         simulation tracks and computes, each section will cover breifly the
         mathematics and the implementation/python used to add to the system.
       </p>
-      <div class="spacer"></div>
       <h3 class="TheMath header">Equations of Motion</h3>
       <p>
         The motion of our satellite between the earth and the moon will be
@@ -130,71 +130,285 @@
       </div>
       <p>
         It should be noted that these equations are also
-        <strong>independent</strong> of the distance between the eartha nd the
-        moon can therfore be used to represent a wide variety of circularly
-        restricted three body systems.
+        <strong>independent</strong> of the distance between the earth and the
+        moon, and can therefore be used to represent a wide variety of
+        circularly restricted three body systems. Motion is then pretty simple
+        to implement with our 3 equations, held in one function in a file named
+        <strong>dynamics.py</strong> (this file also houses some class
+        defintions for the 3 bodys, distance functions and a function for our
+        initial solving method, <strong>Runge-Kutta 4th order</strong>).
       </p>
+      <details>
+        <summary>See code sample</summary>
+        <div class="code-box">
+          <pre>
+          <code class="python">
+            def equations_of_motion(state):
+              x, y, z, vx, vy, vz = state
+              r1, r2 = distances(state)
+
+              # accelerations in the rotating frame
+              ax = 2 * vy + x - (1 - mu) * (x + mu) / r1**3 - mu * (x - 1 + mu) / r2**3
+              ay = -2 * vx + y - (1 - mu) * y / r1**3 - mu * y / r2**3
+              az = -(1 - mu) * z / r1**3 - mu * z / r2**3
+
+              return np.array([vx, vy, vz, ax, ay, az])
+          </code>
+        </pre>
+        </div>
+      </details>
+      <p>
+        Notice we are using an array that contains the satellites state vectors
+        for computation
+      </p>
+      <h3 class="TheMath header">The Jacobi Constant</h3>
+      <p>
+        Next we turn to an extremely useful constant that arises in our case. In
+        short, at any given time the satellite has both potential (U) and
+        kinetic energy (KE), defined by:
+      </p>
+      <div class="equation-box eq-live no-typewriter">
+        <!-- prettier-ignore -->
+        $$
+        \begin{aligned}
+          U(x^*,y^*) = -\frac{1 - \pi_2}{\sigma} - \frac{\pi_2}{\psi} - \frac{1}{2}[(1-\pi_2)\sigma^2+\pi_2\psi^2]
+        \end{aligned}
+        $$
+      </div>
+      <div class="equation-box eq-live no-typewriter">
+        <!-- prettier-ignore -->
+        $$
+        \begin{aligned}
+          KE(x^*,y^*) = \frac{1}{2}(v^*)^2 = \frac{1}{2}[(\ddot{x}^*)^2 + (\ddot{x}^*)^2]
+        \end{aligned}
+        $$
+      </div>
+      <p>
+        These energies are constanly varying, but for this specific case, there
+        sums do not:
+      </p>
+      <div class="equation-box eq-live no-typewriter">
+        <!-- prettier-ignore -->
+        $$
+        \begin{aligned}
+          J = KE + U 
+        \end{aligned}
+        $$
+      </div>
+      <p>
+        This <strong>J</strong> is what we call the
+        <strong>Jacobi Constant</strong>, and it is the only conservation law
+        that says constant within the CR3BP. We can therefore calculate this
+        constant at every simulation step and compare it to its original value,
+        hereby measuring the error in our solving method. Note some textbooks
+        will define the constant as C = -2J, so functions were made for that
+        conversion.
+      </p>
+      <p>
+        This implemented by the following function also in
+        <strong>dynamics.py</strong>:
+      </p>
+      <details>
+        <summary>See code sample</summary>
+        <div class="code-box">
+          <pre>
+          <code class="python">
+            def kinetic_energy(state):
+              # using rotating frame velocity
+              return 0.5 * (state[3] ** 2 + state[4] ** 2 + state[5] ** 2)
+ 
+ 
+            def potential_energy(state):
+              # returns potential energy of the tertiary mass
+              x, y = state[0], state[1]
+              r1, r2 = distances(state)
+              centrifugal = 0.5 * (x**2 + y**2) + 0.5 * mu * (1 - mu)
+              return -(1 - mu) / r1 - mu / r2 - centrifugal
+ 
+ 
+            def jacobi_constant(state):
+              return kinetic_energy(state) + potential_energy(state)
+          </code>
+        </pre>
+        </div>
+      </details>
+      <h3 class="TheMath header">Zero Velocity Curves</h3>
+      <p>
+        My favourite part of this project was creating these, which directly
+        utilize the Jacobi Constant. Since J is to stay constant during the
+        entire path of the satellite, there is a fixed region where the satelite
+        can ever be. For example, if at a point in space the satellite has
+        potential energy equal to that of J, that means the kinetic energy must
+        be zero. Anywhere the potential enery is <strong>more</strong> than that
+        of J is <strong>forbidden</strong>, as it would require the kinetic
+        energy to be negative, which isn't a possiblity.
+      </p>
+      <div class="spacer"></div>
+      <p>
+        By then calculating the points (on a fine grid) where the satellite is
+        forbidden, we can make a "map" of the area where it can visit on its
+        path (in white) and where it can't (gray).
+      </p>
+      <details>
+        <summary>See code sample</summary>
+        <div class="code-box">
+          <pre>
+          <code class="python">
+            class zero_velocity_curves:
+                def __init__(self, jacobi_constant, extent=1.6, n=800):
+                    self.jacobi_constant = jacobi_constant
+                    axis = np.linspace(-extent, extent, n)
+                    self.X, self.Y = np.meshgrid(axis, axis)
+                    self.U = potential_on_grid(self.X, self.Y)
+
+                @classmethod
+                def from_state(cls, state, **kwargs):
+                    # build velocity curves with given state and jacobi constant
+                    return cls(dyn.jacobi_constant(state), **kwargs)
+
+                def forbidden_mask(self):
+                    # returns true wherever the satellite is forbidden to be (-KE)
+                    return self.U > self.jacobi_constant
+
+                def plot(self, ax=None, show_primaries=True):
+                    if ax is None:
+                        _, ax = plt.subplots(figsize=(7, 7))
+
+                    U = np.ma.masked_invalid(self.U)
+                    mask = self.forbidden_mask().astype(float)
+
+                    ax.contourf(self.X, self.Y, mask, levels=[0.5, 1.5], colors=["lightgray"])
+                    ax.contour(self.X, self.Y, U, levels=[self.jacobi_constant],
+                                colors="black", linewidths=1.0)
+
+                    if show_primaries:
+                        ax.scatter([-dyn.mu], [0], c="deepskyblue", s=60, zorder=5, label="Earth")
+                        ax.scatter([1 - dyn.mu], [0], c="dimgray", s=25, zorder=5, label="Moon")
+
+                    ax.set_aspect("equal")
+                    ax.set_xlabel("x")
+                    ax.set_ylabel("y")
+                    ax.set_title(f"J = {self.jacobi_constant:.4f}   (C = {C_from_J(self.jacobi_constant):.4f})")
+                    return ax
+          </code>
+        </pre>
+        </div>
+      </details>
+      <h3 class="TheMath header">Lagrange Points</h3>
+      <p>
+        The fourth and final main aspect of our sim will be finding the lagrange
+        points based of our initial conditions, and plotting them along side the
+        zero velocity curves with little red dots. Lagrange points are the
+        locations in space where relative it the rotating frame of the system,
+        the gravitational force of the earth and the moon cancel out, making a
+        sort of bowl objects can sit and remain in relative to the system. Five
+        of these points exist.
+      </p>
+      <div class="spacer"></div>
+      <p>
+        The points can be found by first plugging into the equations of motion
+        the fact that all velocities and accelerations should be zero at these
+        locations, resulting in:
+      </p>
+      <div class="equation-box eq-live no-typewriter">
+        <!-- prettier-ignore -->
+        $$
+        \begin{aligned}
+          -x^* &= -\frac{1 - \pi_2}{\sigma^3}(x^* + \pi_2) - \frac{\pi_2}{\psi^3}(x^* - 1 + \pi_2) \\
+          -y^* &= -\frac{1 - \pi_2}{\sigma^3}y^* - \frac{\pi_2}{\psi^3}y^* \\
+          0 &= -\frac{1 - \pi_2}{\sigma^3}z^* - \frac{\pi_2}{\psi^3}z^*
+        \end{aligned}
+        $$
+      </div>
+      <p>
+        We can see in the third equation, the only way for it to equal zero, is
+        if z* = 0, so the points will lie in the orbital plane.
+      </p>
+      <div class="spacer"></div>
+      <p>
+        We can see in the third equation, the only way for it to equal zero, is
+        if z = 0, so the points will lie in the orbital plane. From here we
+        solve for x and y for to find the points, using two conditions:
+      </p>
+      <div class="equation-box">
+        1. y* does <strong>not</strong> = 0 gives the
+        <strong>equilateral</strong> Lagrange points (2 of the 5).
+      </div>
+      <div class="equation-box">
+        2. y* <strong>does</strong> = 0 gives the
+        <strong>collinear</strong> Lagrange points (3 of the 5).
+      </div>
+      <p>
+        Solving for the 2 equilateral points is simple, since two equations pop
+        out and are solved algebraically to give:
+      </p>
+      <div class="equation-box eq-live no-typewriter">
+        <!-- prettier-ignore -->
+        $$
+        \begin{aligned}
+          L_4: (x^* = \frac{1}{2}-\pi_2, y^* = \frac{\sqrt{3}}{2}) \\
+          L_5: (x^* = \frac{1}{2}-\pi_2, y^* = -\frac{\sqrt{3}}{2}) \\
+        \end{aligned}
+        $$
+      </div>
+      <p>
+        Note these are general solutions that would be multiplied by the
+        distance between the two bodies for actual coordinates. It is
+        implemented with:
+      </p>
+      <details>
+        <summary>See code sample</summary>
+        <div class="code-box">
+          <pre>
+          <code class="python">
+            def equilateral_points(self):
+                x = 0.5 - self.pi_2
+                y = np.sqrt(3) / 2
+                L4 = (x, y)
+                L5 = (x, -y)
+                return [L4, L5]
+          </code>
+          </pre>
+        </div>
+      </details>
+      <p>
+        The collinear points are slightly more complex, as z = z* = y = y* = 0
+        leaves the first equation cubic in x*, in a form that can only be solved
+        numerically and analytically. So I implemented a solver for finding
+        these points:
+      </p>
+      <details>
+        <summary>See code sample</summary>
+        <div class="code-box">
+          <pre>
+          <code class="python">
+            def collinear_equation(self, xstar):
+                # x-acceleration on the x axis at rest. Its roots are L1, L2, L3.
+                mu = self.pi_2
+                first_term = xstar
+                second_term = (1 - mu) / np.abs(xstar + mu) ** 3 * (xstar + mu)
+                third_term = mu / np.abs(xstar - 1 + mu) ** 3 * (xstar - 1 + mu)
+                return first_term - second_term - third_term
+
+            def collinear_points(self):
+                mu = self.pi_2
+                eps = 1e-3
+                L1 = brentq(self.collinear_equation, -mu + 0.5, 1 - mu - eps)   # between the primaries
+                L2 = brentq(self.collinear_equation, 1 - mu + eps, 1.5)         # beyond the Moon
+                L3 = brentq(self.collinear_equation, -1.5, -mu - eps)           # beyond the Earth
+                return [(L1, 0.0), (L2, 0.0), (L3, 0.0)]
+          </code>
+          </pre>
+        </div>
+      </details>
     </section>
     <section id="MainWindow" class="reveal-section">
       <h2 class="MainWindow header">Main Window</h2>
       <p>
-        Matplotlib will be used for visualization of the simulations. The main
-        window is what I call the the grid display that will be used throughout
-        this project, and was created while first implementing the main
-        mathematics that govern the movement of the satellite. I implemented
-        this first by creating a file
-        <strong>dynamics.py</strong> that contains functions returning the
-        derivatives of the state vector using the above equations of motion, as
-        well as our first and initial solving method,
-        <strong>Runge-Kutta 4th order</strong>. I'll include a snippet of my
-        equations of motion code below:
-      </p>
-      <div class="code-box">
-        <pre><code class="python">def equations_of_motion(state):
-    x, y, z, vx, vy, vz = state
-    r1, r2 = distances(state)
-
-    # accelerations in the rotating frame
-    ax = 2 * vy + x - (1 - mu) * (x + mu) / r1**3 - mu * (x - 1 + mu) / r2**3
-    ay = -2 * vx + y - (1 - mu) * y / r1**3 - mu * y / r2**3
-    az = -(1 - mu) * z / r1**3 - mu * z / r2**3
-
-    return np.array([vx, vy, vz, ax, ay, az])
-</code></pre>
-      </div>
-      <p>
-        After first implementing the equations of motion, equations were added
-        to calculate and monitor the Jacobi constant, along with a window that
-        displays its drift from the initial value, this will become largely
-        important later on when we start to explore the effects of changing
-        solvers and time steps. The equation for the Jacobi constant is as
-        follows:
-      </p>
-      <div class="equation-box">
-        C = 2&Omega;(x, y, z) &minus; (x'&sup2; + y'&sup2; + z'&sup2;)
-      </div>
-      <p>
-        Using the jacobi constant, we can then calculate the zero velocity
-        surfaces, which are the surfaces that define the regions of space where
-        our satellite is not allowed to go, due to insufficient energy. I did
-        this with a sperate file zwc.py, which loops over a grid of points in
-        the x-y plane, and calculates the value of the jacobi constant at each
-        point, and then plots the contour of the zero velocity curves.
-      </p>
-      <div class="spacer"></div>
-      <p>
-        The final point of info I wanted to add to the main window was a mapping
-        of the lagrange points, points in space where the gravity induced by the
-        earth and the moon are equal and opposite, causing a satellite to remain
-        stationary with repsect to them, like a ball settling in a bowl. I show
-        these with red dots:
-      </p>
-      <div class="spacer"></div>
-      <p>
-        With these four aspects, the motion, jacobi drift monitoring, zero
-        velocity curves and lagrange point mapping, I thought the inherit
-        display and could communicate the aspects of this "circular restricted
-        case" pretty well. The Main Window was complete:
+        We are now ready to see all this math in action, with our main window
+        created using Matplotlib. I decided on 4 panes, one for the trajectory,
+        one for tracking jacobi drift, another for the map of lagrange points
+        and forbidden regions, plus a fourth for important number tracking.
       </p>
       <video
         id="main-window-video"
@@ -208,57 +422,318 @@
         <source src="main-window-web.mp4" type="video/mp4" />
         Your browser does not support the video tag.
       </video>
-    </section>
-
-    <section id="ChangingSolvers" class="reveal-section">
-      <h2 class="ChangingSolvers header">Changing Solvers</h2>
       <p>
-        The user can change the solver used to integrate the equations of motion
-        of the third body. The user can choose between the Runge-Kutta 4th order
-        method, and the Dormand-Prince 5th order method. The user can also
-        change the time step used in the integration, and see how it affects the
-        motion of the third body.
+        The file that handles this (<strong>main.py</strong>) also begins with a
+        set of intial conditions that can be altered to produce different
+        trajectories, this will come in handy later. The following settings were
+        used to produce the simulation shown above:
+      </p>
+      <div class="code-box">
+        <pre>
+          <code class="python">
+            # --------------- adjustable settings -----------------
+
+            DT = 0.0025             # RK4 step (nondimensional). Smaller = more accurate
+            STEPS_PER_FRAME = 8     # RK4 steps computed between screen redraws
+            INTERVAL_MS = 33        # delay between frames (33 ms = 30 fps)
+            T_MAX = 60.0            # stop after this much simulated time
+            JACOBI_TOL = 1e-8       # relative drift that counts as "constant broke"
+            ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentre
+            START_MODE = "rest"     # "orbit" = circular Earth orbit, "rest" = your original
+          </code>
+          </pre>
+      </div>
+      <p>
+        And there it is! A working CR3BP simulation, I spent a while playing
+        with it once it got working and soon realized that the real insight and
+        learning from such an example comes from seeing the effects of different
+        alterations.
       </p>
     </section>
 
+    <section id="Alterations" class="reveal-section">
+      <h2 class="ChangingSolvers header">Alterations</h2>
+      <p>
+        One notable alteration is the RK4 step DT. By changing this we can see
+        in action the behaviour of a 4th order solver, as doubling seems to
+        multiply the jacobi drift (error) by 4! Another run can be seen below
+        with the same initial conditions, but with DT = 0.01
+      </p>
+      <video
+        id="main-window-video"
+        width="640"
+        height="360"
+        controls
+        autoplay
+        muted
+        loop
+      >
+        <source src="altered-time-step-web.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
+      <p>
+        Notice the speed at which it runs now (less steps to compute) and the
+        much larger jacobi constant error/drift.
+      </p>
+      <div class="spacer"></div>
+      <p>
+        Another significant change we can make to our system is changing our
+        solving method away from RK4. There are more accuarate solvers out there
+        though possibly more commputationally intense. For comparison, another
+        file was created named <strong>method_compar.py</strong> to see both
+        work in real time next to each other. The lagrange points and forbidden
+        regions are ommited here as they don't add anything to this discussion
+        (the solver for the collinear lagrange points remains the same). The
+        other solver chosen to investigate is DOP853, using solveIVP from scipy.
+      </p>
+      <div class="spacer"></div>
+      <p>We simulate using these settings for both solvers:</p>
+      <div class="code-box">
+        <pre>
+          <code class="python">
+            # --------------- adjustable settings -----------------
+
+            DT = 0.005              # step for BOTH methods (nondimensional). Smaller = more accurate
+            STEPS_PER_FRAME = 5     # steps computed between screen redraws
+            INTERVAL_MS = 20        # delay between frames (20 ms = 50 fps)
+            T_MAX = 60.0            # stop after this much simulated time
+            JACOBI_TOL = 1e-8       # relative drift that counts as "constant broke"
+            ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentre
+            START_MODE = "rest"     # "orbit" = circular Earth orbit, "rest" = use the velocities below
+
+          </code>
+          </pre>
+      </div>
+      <video
+        id="main-window-video"
+        width="640"
+        height="360"
+        controls
+        autoplay
+        muted
+        loop
+      >
+        <source src="solver-compar-web.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
+      <p>
+        Notice the difference in jacobi drift, revealing the DOP853 is a much
+        more accuarate solving method, though possibly more computationally
+        demanding
+      </p>
+    </section>
     <section id="TheMission" class="reveal-section">
       <h2 class="TheMission header">The Mission</h2>
       <p>
         Astrodynamical engineering is about application, the sport of using
-        these methods, equations and simlation strategies to solve real
-        problems, like mission planning.
+        these methods, equations and simulation strategies to solve real
+        problems, like mission planning. So for the final aspect of this deep
+        dive, we will plan a transfer orbit mission, with the intent of starting
+        in low Earth orbit and performing a Moon flyby.
       </p>
+
+      <h3 class="TheMission header">Parking in Low Earth Orbit (LOE)</h3>
       <p>
-        For the final aspect fo this deep dive, we will plan a tranfer orbit
-        missiion, with the intent of starting in low earth orbit, and performing
-        a moon fly by.
+        The satellite starts 6,571 km from the centre of the Earth (about 200 km
+        up), on the side facing away from the Moon. It coasts for two full
+        orbits, roughly 3 hours, before anything happens.
+      </p>
+
+      <h3 class="TheMission header">The Burn</h3>
+      <p>
+        Next comes a single <strong>3154.2 m/s</strong> kick, applied instantly
+        and pointed along the direction the satellite is already travelling.
+        Real engines take a few minutes to do this, but treating it as
+        instantaneous is a standard first approximation.
+      </p>
+      <div class="spacer"></div>
+      <p>
+        Note the direction of travel has to be measured in the inertial frame,
+        not the rotating one, so the code converts the velocity before aiming
+        the burn:
+      </p>
+      <div class="equation-box eq-live no-typewriter">
+        <!-- prettier-ignore -->
+        $$
+          \begin{aligned}
+          \vec{v}_{inertial} = \vec{v}^* + \hat{z} \times \vec{r}^* \\
+          \end{aligned}
+          $$
+      </div>
+      <p>
+        Another thing to watch out for is that J is only conserved while the
+        satellite is coasting, so firing the engine moves us to a new value. In
+        textbook terms, C drops from about 58 to about 1.9. That is below the
+        value at every Lagrange point, so the forbidden region disappears
+        entirely and the Moon is within reach. From then on the new J is the
+        reference for measuring drift.
+      </p>
+      <h3 class="TheMission header">The Flight</h3>
+      <p>
+        With the engine off, gravity does the rest. The same DOP853 solver from
+        the comparison above carries the satellite forward, stopping early only
+        if it hits the Earth or the Moon.
+      </p>
+      <details>
+        <summary>See transfer code sample</summary>
+        <div class="code-box">
+          <pre>
+          <code class="python">
+            def simulate():
+                # pre compute the simulation so the update function can index over the results (running DOP853 by frame scheduling would brick fast)
+
+                stop_reason = "time limit reached"
+
+                # LEO phase: a whole number of orbits, so the burn lands on the side opposite of the moon
+                period = 0.01413
+                t_leo = N_ORBITS * period
+                sol_LEO = solve_ivp(rhs, (0, t_leo), state, method="DOP853",
+                                t_eval=np.linspace(0, t_leo, 400),
+                                rtol=1e-12, atol=1e-12, events=[hit_earth, hit_moon])
+
+                if sol_LEO.status == 1:     # collided or escaped during the coast
+                running = False
+                stop_reason = "collision or escape during LEO phase"
+
+                # time of the instant when velocity is added
+                t_burn = sol_LEO.t[-1]
+
+                # state of the satellite just before the burn
+                state_burn = sol_LEO.y[:, -1]
+
+                # the burn: instantaneous impulse burn
+                pos   = state_burn[:3]
+                v_rot = state_burn[3:6]
+
+                # turn rotational velocity into inertial velocity
+                v_inertial = v_rot + np.array([-pos[1], pos[0], 0.0])  
+
+                # find direction of motion of sattelite in order to add velocity tangent to orbit apth
+                direction  = v_inertial / np.linalg.norm(v_inertial)    
+
+                state_after = state_burn.copy()
+
+                # add the velocity
+                state_after[3:6] = v_rot + (DV / dyn.VEL_UNIT) * direction
+
+                # then set new Jacobi Constant after the burn
+                NEW_J0 = dyn.jacobi_constant(state_after)
+
+                # one free-flight phase after the burn
+                sol_post = solve_ivp(rhs, (t_burn, t_burn + T_POST), state_after, method="DOP853",
+                                      t_eval=np.linspace(t_burn, t_burn + T_POST, 2000),
+                                      rtol=1e-12, atol=1e-12, events=[hit_earth, hit_moon])
+
+                # concatenate t and y (skip the first post-burn point), then return everything
+                t_hist = np.concatenate((sol_LEO.t, sol_post.t[0:]))
+                y_hist = np.concatenate((sol_LEO.y, sol_post.y[:, 0:]), axis=1)
+
+                if np.linalg.norm(state[:3]) > ESCAPE_RADIUS:
+                          stop_reason = "escaped the system"
+
+                n_leo = sol_LEO.t.size
+
+                return t_hist, y_hist, t_burn, NEW_J0, stop_reason, n_leo
+          </code>
+        </pre>
+        </div>
+      </details>
+      <details>
+        <summary>See initial conditions</summary>
+        <div class="code-box">
+          <pre>
+          <code class="python">
+            # --------------- adjustable settings -----------------
+
+            DT = 0.0025             # DOP853 step (nondimensional). Smaller = more accurate
+            SAMPLES_PER_FRAME = 2   # Number of simulated points to plot per frame of the animation
+            INTERVAL_MS = 20        # delay between frames (20 ms = 50 fps)
+            T_MAX = 60.0            # stop after this much simulated time
+            JACOBI_TOL = 1e-9       # relative drift that counts as "constant broke"
+            ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentre
+            N_ORBITS = 2            # Number of orbits before transfer
+            DV = 3154.2             # new velocty of sattelite after burn step (m/s)
+            T_POST = 9              # time to simulate after the burn (nondimensional)
+            FPS = 30                # video frame rate
+            HOLD_SECONDS = 3        # freeze on the final frame
+
+            # ---------------  Satellite and initial conditions  -------------------
+
+            # inital conditions will be altered by the circular orbit function which puts it in Low Earth Orbit (LEO)
+
+            initial_x = -6_571_000.0 # metres from Earth
+            initial_y = 0.0  # metres from Earth
+            initial_z = 0.0  # metres from Earth
+
+            initial_velocity_x = 0.0 # m/s
+            initial_velocity_y = 0.0 # m/s
+            initial_velocity_z = 0.0 # m/s 
+          </code>
+        </pre>
+        </div>
+      </details>
+      <video
+        class="mission-video"
+        width="640"
+        height="360"
+        controls
+        autoplay
+        muted
+        loop
+      >
+        <source src="transfer-web.mp4" type="video/mp4" />
+        Your browser does not support the video tag.
+      </video>
+      <p>
+        The camera starts zoomed in on the parking orbit, then pulls back at the
+        burn. The closest pass to the Moon was
+        <strong>6667 km</strong> from its centre, on day <strong>39</strong>.
+      </p>
+    </section>
+
+    <section id="Conclusion" class="reveal-section">
+      <h2 class="TheMission header">Conclusion</h2>
+      <p>
+        I started out wanting to tackle the three body problem and settled for
+        its simpler cousin. It turns out the "simple" version still has plenty
+        going on: three equations of motion, one conserved quantity, five
+        Lagrange points and a map of where you can and can't go.
+      </p>
+      <div class="spacer"></div>
+      <p>
+        My biggest takeaway was that a simulation is only worth as much as your
+        way of checking it. The Jacobi constant gave me that check, and it is
+        how the difference between RK4 and DOP853 became something I could see
+        rather than just take on faith from being told.
+      </p>
+      <div class="spacer"></div>
+      <p>
+        There is plenty this model leaves out, including the Sun, the Moon's
+        slightly elliptical orbit and finite engine burns. Those would be the
+        natural next steps, along with solving for the burn automatically
+        instead of tuning it by hand.
       </p>
     </section>
 
     <section class="spacer-before-footer"></section>
 
-    <footer>
-      <div class="spacer"></div>
+    <footer class="site-footer">
       <div id="footer-content">
-        <p class="footer-text">
-          This project was created by Nico Zamorano, a student at the University
-          of Waterloo. The source code for this project is available on GitHub.
-        </p>
-        <p>&copy; 2026 Nico Zamorano. All rights reserved.</p>
-
-        <nav>
+        <p class="footer-title">Thanks for reading.</p>
+        <p>Built by Nico Zamorano, a student at the University of Waterloo.</p>
+        <nav aria-label="Footer">
           <a
-            class="footer link"
-            href="https://github.com/nicozamorano/cr3bp-explorer"
+            href="https://github.com/Nico-Zamorano/cr3bp-explorer"
             target="_blank"
-            >GitHub Repository</a
+            rel="noopener"
+            >Source on GitHub</a
           >
-          |
-          <a class="footer link" href="mailto:nhemmons@uwaterloo.ca"
-            >Contact Me!</a
-          >
-          |
+          <a href="mailto:nhemmons@uwaterloo.ca">Email me</a>
+          <a href="#title-spacer">Back to top</a>
         </nav>
+        <p class="footer-fine">
+          &copy; 2026 Nico Zamorano. All rights reserved.
+        </p>
       </div>
     </footer>
 

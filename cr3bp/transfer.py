@@ -4,17 +4,21 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation
 from scipy.integrate import solve_ivp
- 
+
+from matplotlib.animation import FuncAnimation, FFMpegWriter
+import imageio_ffmpeg
+
+plt.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
+
 import dynamics as dyn
 import zero_v_curve as zvc
 import lagrange as lgr
 
 # --------------- adjustable settings -----------------
 
-DT = 0.0005             # DOP853 step (nondimensional). Smaller = more accurate
-SAMPLES_PER_FRAME = 4   # Number of simulated points to plot per frame of the animation
+DT = 0.0025             # DOP853 step (nondimensional). Smaller = more accurate
+SAMPLES_PER_FRAME = 2   # Number of simulated points to plot per frame of the animation
 INTERVAL_MS = 20        # delay between frames (20 ms = 50 fps)
 T_MAX = 60.0            # stop after this much simulated time
 JACOBI_TOL = 1e-9       # relative drift that counts as "constant broke"
@@ -22,6 +26,8 @@ ESCAPE_RADIUS = 5.0     # stop if the satellite gets this far from the barycentr
 N_ORBITS = 2            # Number of orbits before transfer
 DV = 3154.2             # new velocty of sattelite after burn step (m/s)
 T_POST = 9              # time to simulate after the burn (nondimensional)
+FPS = 30                # video frame rate
+HOLD_SECONDS = 3        # freeze on the final frame
 
 # ---------------  Satellite and initial conditions  -------------------
 
@@ -153,7 +159,7 @@ def main():
  
     # jacobi drift panel
     ax_j.set_yscale("log")
-    ax_j.set_xlim(0, T_MAX)
+    ax_j.set_xlim(0, t_arr[-1]) 
     ax_j.set_ylim(1e-16, 1)
     ax_j.set_xlabel("t (nondimensional)")
     ax_j.set_ylabel("|J - J0| / |J0|")
@@ -165,9 +171,19 @@ def main():
     # forbidden zones and lagrange points panel
     # Draw the points on top of the zero-velocity curves
     lp = lgr.lagrange_points(dyn.earth, dyn.moon)
-    zvc.zero_velocity_curves(J0).plot(ax_zvc_lgr)
-    lp.plot(ax_zvc_lgr)
-    ax_zvc_lgr.legend(loc="upper right")
+    def draw_zvc(burned):
+        ax_zvc_lgr.clear()
+        if burned:
+            zvc.zero_velocity_curves(NEW_J0).plot(ax_zvc_lgr)
+            lp.plot(ax_zvc_lgr)
+        else:
+            # finer grid, zoomed in on Earth so the bubble is visible
+            zvc.zero_velocity_curves(J0, extent=0.08).plot(ax_zvc_lgr)
+            ax_zvc_lgr.set_xlim(-dyn.mu - 0.06, -dyn.mu + 0.06)
+            ax_zvc_lgr.set_ylim(-0.06, 0.06)
+        ax_zvc_lgr.legend(loc="upper right")
+
+    zvc_burned = [None]   # which version is currently drawn
 
     # numbers panel
     ax_numPanel.axis("off")
@@ -204,6 +220,11 @@ def main():
 
     def update(frame):
         i = min(frame * SAMPLES_PER_FRAME, N - 1)
+
+        burned = i >= n_leo
+        if burned != zvc_burned[0]:
+            draw_zvc(burned)
+            zvc_burned[0] = burned
 
         # camera: zoom on Earth during the parking orbit, then show the whole system
         if i < n_leo:
@@ -244,12 +265,37 @@ def main():
 
         return trail, sat_dot, drift_line, vel_arrow, log_text
 
-    n_frames = N // SAMPLES_PER_FRAME + 1
-    anim = FuncAnimation(fig, update, frames=n_frames, interval=INTERVAL_MS,
-                         blit=False, repeat=False)
+    n_frames = int(np.ceil((N - 1) / SAMPLES_PER_FRAME)) + 1 + HOLD_SECONDS * FPS
+    print(f"Video length: {n_frames / FPS:.1f} s ({n_frames} frames)")
+    
+    anim = FuncAnimation(
+        fig,
+        update,
+        frames=range(n_frames),
+        interval=INTERVAL_MS,
+        blit=False,
+        cache_frame_data=False
+        )
 
     plt.tight_layout()
-    plt.show()
+    
+    print("Starting MP4 export...", flush=True)
+    
+    writer = FFMpegWriter(
+        fps=FPS,
+        codec="libx264",
+        bitrate=5000
+        )
+    
+    anim.save(
+        "transfer.mp4",
+        writer=writer,
+        dpi=100,
+        progress_callback=lambda i, n: print(
+            f"Rendering frame {i+1}/{n}",
+            flush=True
+            )
+        )
 
     print("\n--- Run summary ---")
     print(f"Stopped because: {stop_reason}")

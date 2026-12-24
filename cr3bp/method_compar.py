@@ -2,7 +2,10 @@
 
 import numpy as np
 import matplotlib.pyplot as plt
-from matplotlib.animation import FuncAnimation
+from matplotlib.animation import FuncAnimation, FFMpegWriter
+import imageio_ffmpeg
+
+plt.rcParams["animation.ffmpeg_path"] = imageio_ffmpeg.get_ffmpeg_exe()
 
 import dynamics as dyn
 
@@ -187,11 +190,42 @@ def main():
         return (trail_RK4, sat_dot_RK4, drift_line_RK4,
                 trail_DOP, sat_dot_DOP, drift_line_DOP)
 
-    anim = FuncAnimation(fig, update, interval=INTERVAL_MS,
-                         blit=False, cache_frame_data=False)
+    n_steps = int(np.ceil(T_MAX / DT))
+    n_frames = int(np.ceil(n_steps / STEPS_PER_FRAME))
+    
+    print(f"Total integration steps: {n_steps}")
+    print(f"Maximum animation frames: {n_frames}")
 
+    anim = FuncAnimation(
+            fig,
+            update,
+            frames=range(n_frames),
+            interval=INTERVAL_MS,
+            blit=False,
+            cache_frame_data=False
+            )
+    
     plt.tight_layout()
-    plt.show()
+    
+    print("Starting MP4 export...", flush=True)
+    
+    writer = FFMpegWriter(
+        fps=30,
+        codec="libx264",
+        bitrate=5000
+        )
+    
+    anim.save(
+            "solver_compar.mp4",
+            writer=writer,
+            dpi=100,
+            progress_callback=lambda i, n: print(
+                f"Rendering frame {i+1}/{n}",
+                flush=True
+                )
+            )
+    
+    print("MP4 successfully saved!", flush=True)
 
     print("\n--- Run summary ---")
     print(f"Stopped because: {stop_reason}")
